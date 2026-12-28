@@ -4,7 +4,7 @@
 
 [下载正式版 ZIP](https://github.com/AaZz101/jianwei/releases/download/v0.6.0/jianwei-0.6.0.zip) · [SHA-256 校验文件](https://github.com/AaZz101/jianwei/releases/download/v0.6.0/jianwei-0.6.0.zip.sha256)
 
-本次发布附带的 ZIP 包含见微标志和新版入门说明。首页、文章和本机书桌共用同一份标志，离线阅读也能显示。首次使用请下载上方的 ZIP，GitHub 自动生成的 Source code 对应较早的标签快照。
+本次发布附带的 ZIP 包含见微标志和新版入门说明。首页、文章和本机书桌共用同一份标志，离线阅读也能显示。首次使用可直接下载上方的 ZIP。GitHub 自动生成的 Source code 包含相同的项目文件。使用升级工具时，请下载正式 ZIP 和配套的 SHA-256 校验文件。
 
 今天为什么选了这篇？哪一段差点被删掉？如果到点还没收到，制作停在了哪一步？打开本机书桌里的「今日执行档案」，可以从选材一路看到交付。
 
