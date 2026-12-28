@@ -4,7 +4,9 @@
 
 ## 第一次使用
 
-下载源码包并解压。macOS 上可以双击 `开始使用.command`，确认后自动构建并打开首页。也可以打开终端进入含有 Makefile 的目录。使用 Python 3.9+。离线阅读无需账号。自动写作需要联网、Node.js 22+、npm 和可用的 Codex 登录，可能消耗额度。
+[下载见微 v0.4.0（ZIP）](https://github.com/AaZz101/jianwei/releases/download/v0.4.0/jianwei-0.4.0.zip) · [更新记录与升级说明](CHANGELOG.md)
+
+解压后进入项目文件夹。macOS 上可以双击 `开始使用.command`，确认后自动构建并打开首页。也可以打开终端进入含有 Makefile 的目录。使用 Python 3.9+。离线阅读无需账号。自动写作需要联网、Node.js 22+、npm 和可用的 Codex 登录，可能消耗额度。
 
 ```sh
 python3 -m jianwei setup
