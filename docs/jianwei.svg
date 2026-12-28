@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 346 136" width="346" height="136" role="img" aria-labelledby="title">
+  <title id="title">见微 · Jianwei</title>
+  <style>
+    svg { color: #b44827 }
+    @media (prefers-color-scheme: dark) { svg { color: #f39469 } }
+  </style>
+  <defs>
+    <clipPath id="seal"><circle cx="66" cy="68" r="56"/></clipPath>
+  </defs>
+  <g fill="currentColor">
+    <!-- 日出与书页 -->
+    <circle cx="66" cy="68" r="56" fill="none" stroke="currentColor" stroke-width="5.5"/>
+    <circle cx="82" cy="42" r="10"/>
+    <g clip-path="url(#seal)">
+      <path d="M3 53Q34 31 66 51T129 53V63Q98 81 66 59T3 63Z"/>
+      <path d="M2 69Q34 47 66 68T130 70V79Q98 97 66 76T2 79Z"/>
+      <path d="M2 85Q34 63 66 84T130 86V95Q98 113 66 92T2 95Z"/>
+      <path d="M2 101Q34 79 66 100T130 102V140H2Z"/>
+    </g>
+    <!-- 见 -->
+    <g transform="translate(150 12)">
+      <path d="M15 4L26 8H57L62 2L72 9Q73 10 68 13V51Q66 55 58 54V12H25V53Q22 57 15 56Z"/>
+      <path d="M34 20L47 22Q50 23 45 26C44 62 36 75 1 84L0 82C30 69 35 55 34 20Z"/>
+      <path d="M41 46L53 48Q55 49 51 52V70Q51 74 56 74H68C74 74 75 71 79 56H81L81 70Q81 73 85 75C85 83 78 84 65 84H55Q41 84 41 73Z"/>
+    </g>
+    <!-- 微 -->
+    <g transform="translate(246 12)">
+      <path d="M17 1L28 7Q30 9 25 9Q14 22 1 27L0 25Q12 14 17 1Z"/>
+      <path d="M19 21L29 27Q31 29 26 29L19 40L22 42L20 44V83Q18 86 11 86V49L1 57L0 55Q12 40 19 21Z"/>
+      <path d="M27 12L37 14L35 17V28H40V2L51 4L48 7V28H53V12L63 14L61 17V31Q58 34 53 34V32H35Q33 35 27 35Z"/>
+      <path d="M24 40H49L54 34L62 41L60 44H26Z"/>
+      <path d="M29 48L38 51H44L48 46L56 52L53 55V66L62 62L63 64L48 78L43 70L45 67V55H37Q37 77 21 85L20 83Q31 71 29 48Z"/>
+      <path d="M69 1L82 5Q84 7 79 8L73 25H78L83 18L92 26L90 29H71Q65 41 57 48L55 47Q66 27 69 1Z"/>
+      <path d="M77 29L87 31Q89 32 85 34C80 64 68 79 39 87L38 85C63 73 74 57 77 29Z"/>
+      <path d="M65 38C70 56 80 70 93 76L93 78Q88 78 84 85C72 75 65 56 63 40Z"/>
+    </g>
+    <!-- JIANWEI -->
+    <g transform="translate(152 111)" fill="none" stroke="currentColor" stroke-width="2.4">
+      <path d="M0 9H21M163 9H184" stroke-width="1.4"/>
+      <path transform="translate(-8 0)" d="M39 13Q40 16 43 16Q47 16 47 11V1M58 1V17M68 17L74 2H75L81 17M70 12H79M91 17V2L102 16V1M112 1L116 16H117L121 4L125 16H126L130 1"/>
+      <path d="M142 2H132V16H142M132 9H141M152 1V17"/>
+    </g>
+  </g>
+</svg>
