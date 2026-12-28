@@ -18,7 +18,7 @@ async function open(browser, file) {
   p.on('pageerror', e => errors.push(e.message))
   await p.route(/^https?:/, route => {
     const request = route.request()
-    if (!/^http:\/\/127\.0\.0\.1:49736\/topic\/\d+$/.test(request.url()))
+    if (!/^http:\/\/127\.0\.0\.1:49736\/(?:topic|reading)\/\d+$/.test(request.url()))
       errors.push('出现未预期的外部请求')
     return route.abort()
   })
@@ -43,6 +43,10 @@ async function reading(browser) {
   const now = Date.now()
   await p.clock.setFixedTime(new Date(now))
   for (const mark of ['star','read','deep']) await button(mark).click()
+  await view('review')
+  assert((await p.innerText('#journal')).includes('哪一篇还想再见'))
+  await view('all')
+  await first.locator('.remember').click()
   await p.reload()
   await view('mine')
   assert(await p.isVisible('#shelf'))
@@ -52,6 +56,27 @@ async function reading(browser) {
     assert.equal(await button(kind).getAttribute('aria-pressed'),'true')
   }
   await layout(p,'阅读足迹')
+  await p.click('#backup summary')
+  const backup = p.waitForEvent('download')
+  await p.click('#save-marks')
+  const file = await (await backup).path()
+  const upload={name:'marks.json',mimeType:'application/json',buffer:fs.readFileSync(file)}
+  const data=JSON.parse(upload.buffer)
+  assert.equal(data.rows.length,1)
+  assert.equal(data.rows[0].id,catalog[0].id)
+  assert.deepEqual(Object.keys(data.rows[0]).sort(),['date','id','marks','title'])
+  await p.setInputFiles('#import-marks', upload)
+  await p.waitForFunction(()=>document.querySelector('#import-state').textContent.includes('可补入 0 期'))
+  await p.evaluate(()=>localStorage.removeItem('jianwei-reading-v1:'+location.pathname))
+  await p.reload()
+  await view('mine')
+  if (!await p.isVisible('#import-marks')) await p.click('#backup summary')
+  await p.setInputFiles('#import-marks',{name:'bad.json',mimeType:'application/json',buffer:Buffer.from('[]')})
+  await p.waitForFunction(()=>document.querySelector('#import-state').textContent.includes('未改动'))
+  await p.setInputFiles('#import-marks', upload)
+  await p.click('#merge-marks')
+  await p.click('[data-kind="deep"]')
+  assert.equal(await button('read').getAttribute('aria-pressed'),'true')
   await button('deep').click()
   assert(await p.isVisible('#empty'))
   await view('map')
@@ -62,11 +87,17 @@ async function reading(browser) {
   assert.equal(await p.locator('.branch').count(), neighbors.length)
   if (neighbors.length) {
     await p.locator('.branch button').first().click()
-    assert.equal(await p.inputValue('#journal select'),neighbors[0].id)
+    assert.equal(await p.inputValue('[aria-label="关联起点"]'),neighbors[0].id)
+    await p.locator('#journal details summary').click()
+    await p.selectOption('[aria-label="路径终点"]',firstId)
+    assert.equal(await p.locator('#journal details .route a').count(),2)
   }
   await p.locator('.disciplines button').first().click()
   assert(await p.isVisible('#library'))
   await view('week')
+  assert(p.url().endsWith('#week'))
+  await p.reload()
+  assert(await p.isVisible('#journal .weekly'))
   await p.locator('#journal summary').first().click()
   assert(await p.isVisible('#journal details[open] p'))
   await layout(p,'每周回顾')
@@ -82,7 +113,7 @@ async function reading(browser) {
   await p.click('#journal .actions button:first-child')
   await advance(2)
   await p.click('#journal button')
-  await p.click('#journal .actions button:last-child')
+  await p.click('#journal .actions button:nth-child(2)')
   await advance(4)
   assert((await p.innerText('#journal')).includes('下次回顾'))
   await advance(5)
@@ -96,11 +127,38 @@ async function reading(browser) {
   assert((await p.innerText('#storage')).includes('无法保存'))
   await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}}))
   await p.reload()
+  await view('all')
   await button('star').click()
   assert((await p.innerText('#storage')).includes('无法保存'))
   assert.equal(await button('star').getAttribute('aria-pressed'),'true')
   await p.context().close()
-  console.log('阅读足迹、双向关联、知识地图、跨日回顾、周回顾和存储受限通过')
+  console.log('阅读足迹、备份恢复、双向关联、知识地图、跨日再读、七日札记和存储受限通过')
+}
+
+async function reaction(browser) {
+  const file='data/reading/'+catalog[0].id+'.html'
+  const p=await open(browser,file)
+  await p.click('.ratings button:last-child')
+  for(const label of ['开头没吸引我','说教感重','套路重复'])
+    await p.getByRole('button',{name:label}).click()
+  assert.equal(await p.locator('.reasons [aria-pressed=true]').count(),2)
+  await layout(p,'阅读感受')
+  await p.reload()
+  assert.equal(await p.locator('.reasons [aria-pressed=true]').count(),2)
+  const downloading=p.waitForEvent('download')
+  await p.click('[data-export]')
+  const record=JSON.parse(fs.readFileSync(await (await downloading).path()))
+  assert.equal(record.issue,catalog[0].id)
+  assert.equal(record.schema,'jianwei-reading-v1')
+  assert.deepEqual(Object.keys(record).sort(),['issue','rating','reasons','schema','updatedAt'])
+  await p.click('.ratings button:first-child')
+  assert(await p.isVisible('.why'))
+  assert(await p.getByRole('button',{name:'说教感重'}).count()===0)
+  await p.getByRole('button',{name:'有余味'}).click()
+  assert.equal(await p.locator('.reasons [aria-pressed=true]').count(),1)
+  await p.click('.ratings button:first-child')
+  assert.equal(await p.locator('[aria-pressed=true]').count(),0)
+  await p.context().close()
 }
 
 async function archive(browser) {
@@ -123,7 +181,8 @@ async function archive(browser) {
   assert.deepEqual(await shown(), targets(catalog))
   const first = catalog[0]
   await p.selectOption('select', first.subjects[0])
-  for (const query of [first.principle, first.question, first.principle + ' ' + first.question]) {
+  const terms = [first.principle || first.echo || first.intro, first.question || first.title]
+  for (const query of [...terms,terms.join(' ')]) {
     await p.fill('#search', first.date + ' ' + query)
     assert.deepEqual(await shown(), [url(first.path)])
     const visible = (await p.locator('.issue:visible').innerText()).toLowerCase()
@@ -152,6 +211,24 @@ async function checkIssue(browser, item) {
   const links = await p.locator('a[href]').evaluateAll(anchors => anchors.map(a => a.href))
   assert(links.includes(url('index.html')))
   for (const id of item.related) assert(links.includes(url(catalog.find(x => x.id === id).path)))
+  if(item.format==='reading'||item.format==='practice'){
+    assert(await p.isVisible('#jw-reaction summary'))
+    await p.click('#jw-reaction summary')
+    await p.click('#jw-reaction .ratings button:last-child')
+    assert(await p.isVisible('#jw-reaction .reasons'))
+    await p.getByRole('button',{name:'说教感重'}).click()
+    await layout(p,item.id+' 感受')
+    await p.click('#jw-reaction summary')
+  }
+  if(item.format==='reading'){
+    assert.equal(await p.locator('#quiz').count(),0)
+    assert(await p.locator('main').isVisible())
+    assert(await p.evaluate(()=>document.querySelector('main').innerText.trim().length>0))
+    assert(await p.evaluate(()=>[...document.querySelectorAll('a[href^="#"]')].every(a=>!a.hash||document.getElementById(a.hash.slice(1)))))
+    await p.context().close()
+    console.log('通过',item.id,item.title,'· 自由阅读、排版、来源与读感')
+    return
+  }
   await p.press('#immerse', 'Space')
   await p.reload()
   assert(await p.isVisible('#quiz'))
@@ -211,6 +288,7 @@ async function checkIssue(browser, item) {
   try {
     await archive(browser)
     await reading(browser)
+    await reaction(browser)
     const items = process.argv.includes('--latest') ? catalog.slice(0, 1) : catalog
     for (const item of items) await checkIssue(browser, item)
     assert.deepEqual(errors, [])

@@ -23,7 +23,7 @@ class ProjectTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
         (self.root / "shared").mkdir()
-        for name in ("home.html", "feedback.html"):
+        for name in ("home.html", "feedback.html", "reading.html"):
             shutil.copyfile(PROJECT / "shared" / name, self.root / "shared" / name)
         self.source = self.root / "content" / FIRST
         make_issue(self.source, FIRST)
@@ -194,10 +194,10 @@ class ProjectTests(unittest.TestCase):
             self.addCleanup(server.shutdown)
             key = feedback.access_key(self.root, "001")
 
-            def post(payload, expected=200, token=key):
+            def post(payload, expected=200, token=key, kind="topic"):
                 conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)
                 try:
-                    conn.request("POST", "/topic/001", json.dumps(payload),
+                    conn.request("POST", f"/{kind}/001", json.dumps(payload),
                                  {"Origin": "null", "Content-Type": "application/json", "X-Jianwei": token})
                     res = conn.getresponse()
                     self.assertEqual(res.status, expected)
@@ -217,6 +217,21 @@ class ProjectTests(unittest.TestCase):
             post(dict(tags=[], updatedAt="2020-01-01T03:00:00Z"))
             self.assertEqual(post({"read": True})["tags"], [])
             self.assertEqual(feedback.latest(), {})
+            def reading(data, code=200):
+                return post(data, code, kind="reading")
+            post({"read":True},403,"invalid",kind="reading")
+            self.assertIsNone(reading({"read":True}))
+            note = dict(rating="没读下去",reasons=["说教感重","套路重复"],updatedAt="2020-01-01T02:00:00Z")
+            for bad in (dict(reasons=["其他"]),dict(reasons=["太啰嗦"]*2),dict(rating="还不错")):
+                reading(dict(note,**bad),400)
+            good = dict(rating="一口气读完",reasons=["读着好笑","有余味"],updatedAt="2020-01-01T01:00:00Z")
+            self.assertEqual(reading(good)["reasons"],good["reasons"])
+            self.assertEqual(reading(note)["reasons"],note["reasons"])
+            self.assertEqual(post({"read":True})["tags"],[])
+            self.assertEqual(feedback.reading_summary(self.root,[{"id":"001"}])["recent"][0]["rating"],note["rating"])
+            reading(dict(rating="",reasons=[],updatedAt="2020-01-01T03:00:00Z"))
+            self.assertEqual(reading(note)["rating"],"")
+            self.assertEqual(list(feedback.editorial_records(self.root,{"001":FIRST})),[])
 
 
 if __name__ == "__main__":

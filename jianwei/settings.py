@@ -9,7 +9,7 @@ from .editions import require, read_json
 
 DEFAULTS = dict(version=1, subtitle="每日认知探索", timezone="Asia/Shanghai",
                 minutes=4, level="通识", interests="", exclude="", style="随材料变化",
-                history=False, browser="auto")
+                history=False, browser="auto", critic=False, pace="随材料变化", practice="随材料选择")
 
 
 def validate(cfg):
@@ -24,6 +24,8 @@ def validate(cfg):
     require(1 <= cfg["minutes"] <= 30, "阅读时长应为 1 到 30 分钟")
     require(cfg["level"] in ("入门", "通识", "进阶"), "难度请选择入门、通识或进阶")
     require(cfg["browser"] in ("auto", "chromium", "msedge", "chrome"), "浏览器选项无效")
+    require(cfg["pace"] in ("随材料变化","短读","接近设定时长","周末长读"), "篇幅偏好无效")
+    require(cfg["practice"] in ("随材料选择","只阅读","偏好练习"), "练习偏好无效")
     zone = cfg["timezone"]
     require(re.fullmatch(r"(?:UTC|[A-Za-z]+/[A-Za-z0-9_+/-]+)", zone), "时区格式错误")
     try:
@@ -42,7 +44,11 @@ def location(root):
 def load(root):
     path = location(root)
     if path.exists():
-        return validate(read_json(path))
+        cfg = read_json(path)
+        if isinstance(cfg,dict):
+            for key in ("critic","pace","practice"):
+                cfg.setdefault(key, DEFAULTS[key])
+        return validate(cfg)
     # Old personal installations already used the local learner profile.
     return dict(DEFAULTS, history=(root / "learner-profile.md").is_file())
 
@@ -129,6 +135,7 @@ def wizard(root, ask=input):
         if old_page is not None:
             write(front, old_page)
         raise
+    print("更多选项（篇幅、练习、独立审稿）可运行 python3 -B -m jianwei preferences。")
     print("已保存。"+("运行 python3 -m jianwei build 更新首页。" if schedule["mode"]=="manual" else "站点已构建。"))
 
     return True

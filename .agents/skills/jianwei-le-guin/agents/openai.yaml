@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 勒古恩 · 谁在说我们"
+  short_description: "把一件事在几个人手里传一传，听听谁能说完了，谁还在等"
+  default_prompt: "请用 $jianwei-le-guin 顺着这件东西的去向或一个人的等待写，让不同位置各有自己的时间。"

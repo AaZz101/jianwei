@@ -69,7 +69,14 @@ def read_edition(folder: Path, stamp: str, *, draft=False):
         require(not (folder / name).is_symlink(), f"{stamp} {name} 不能是符号链接")
     item = read_json(folder / "issue.json")
     require(isinstance(item, dict), f"{stamp} 缺少元数据")
-    for field in ("id", "title", "intro", "category", "principle", "question", "status"):
+    mode = item.get("format", "legacy")
+    require(mode in ("reading","practice","legacy"), f"{stamp} format 请选择 reading 或 practice")
+    required = ["id", "title", "intro"]
+    if mode == "legacy":
+        required += ["category", "principle", "question", "status"]
+    for key in ("category", "principle", "question", "status", "echo", "bridge"):
+        require(key not in item or isinstance(item[key],str), f"{stamp} {key} 应为文字")
+    for field in required:
         require(isinstance(item.get(field), str) and item[field].strip(),
                 f"{stamp} 缺少 {field}")
     require(re.fullmatch(r"[0-9]{3,9}", item["id"]) and
@@ -77,10 +84,19 @@ def read_edition(folder: Path, stamp: str, *, draft=False):
             f"{stamp} 请使用从 001 起的期号")
     require(item.get("date") == stamp and item.get("path") == f"articles/{stamp}/index.html",
             f"{stamp} 日期或文章路径不一致")
-    for field in ("subjects", "related", "prerequisites"):
-        values = item.get(field)
+    for field in ("subjects", "related", "prerequisites", "threads"):
+        values = item.get(field, [] if field in ("threads","prerequisites") else None)
         require(strings(values) and len(set(values)) == len(values), f"{stamp} {field} 无效或重复")
     require(item["subjects"], f"{stamp} 缺少学科")
+    connections = item.get("connections",{})
+    require(isinstance(connections,dict) and set(connections)<=set(item["related"])
+            and strings(list(connections.values())), f"{stamp} connections 需指向关联期号")
+    week = item.get("week")
+    if week is not None and not isinstance(week, str):
+        require(isinstance(week,dict) and strings([week.get("title")]) and
+                strings(week.get("paragraphs")) and week["paragraphs"] and
+                strings(week.get("issues")) and week["issues"] and
+                len(set(week["issues"]))==len(week["issues"]), f"{stamp} 请核对周刊标题、段落和期号")
     page = (folder / "index.html").read_text(encoding="utf-8")
     require(not any(x in page for x in ("X-Jianwei", "quick-feedback", "__ACCESS__",
                                         "file:///", "/Users/", ".feedback-keys")),
@@ -96,7 +112,12 @@ def read_edition(folder: Path, stamp: str, *, draft=False):
             if item["id"] == "001":
                 allowed.add(item["title"] + " · 见微")
         require(heading in allowed, f"{stamp} {tag} 与题名或期号不符")
-    for component in ("immerse", "quiz", "sources", "submit", "report", "retry", "download"):
+    components = ["sources"]
+    if mode != "reading":
+        components.extend(["immerse","quiz","submit","report","retry","download"])
+    else:
+        require(not re.search(r"""\bid\s*=\s*["']quiz["']""",page,re.I), f"{stamp} 有判分练习请选择 practice")
+    for component in components:
         require(f'id="{component}"' in page, f"{stamp} 缺少 #{component}")
     require('../../index.html' in page, f"{stamp} 缺少返回首页链接")
     image = folder / "cover.jpg"
@@ -124,6 +145,10 @@ def collection(root, extra=None):
     require(len(ids) == len(issues), "期号重复")
     require(len(set(ids.values())) == len(issues), "日期重复")
     for e in issues:
+        if isinstance(e.item.get("week"), dict):
+            for number in e.item["week"]["issues"]:
+                require(number in ids and 0 <= (date.fromisoformat(e.item["date"]) -
+                        date.fromisoformat(ids[number])).days < 7, "周刊引用超出本期七天范围")
         for other in e.item["related"]:
             require(other in ids and other != e.item["id"], f"{e.item['date']} 关联期号无效")
             require(f'../{ids[other]}/index.html' in e.page, f"{e.item['date']} 缺少关联链接 {other}")

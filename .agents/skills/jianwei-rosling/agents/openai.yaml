@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 罗斯林 · 把人放回图里"
+  short_description: "从一个合理的猜测走进真实分布，算清变化，也顾到图边那个人"
+  default_prompt: "请用 $jianwei-rosling 根据这组数据写一篇让人愿意改主意的短稿，保留那个原本很有道理的猜法。"

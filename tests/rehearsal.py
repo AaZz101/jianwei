@@ -12,7 +12,7 @@ from fixture import FIRST, SECOND as stamp, make_issue, quality
 project = Path(__file__).resolve().parents[1]
 
 
-def rehearse(root):
+def rehearse(root, *, essay=False):
     # No copying or reading live generated pages, user data or credentials.
     for folder in ("jianwei", "shared"):
         shutil.copytree(project / folder, root / folder,
@@ -29,7 +29,7 @@ def rehearse(root):
     run("-m", "jianwei", "brief")
     run("-m", "jianwei", "new", stamp)
     work = root / "workspace" / stamp
-    checks = make_issue(work / "draft", stamp)
+    checks = make_issue(work / "draft", stamp, essay=essay)
     run("-m", "jianwei", "preview", stamp)
     digest = json.loads((work / "preview/preview.json").read_text())["sha256"]
     if digest != checks["sha256"] or list((work / "preview").rglob("ready.json")):
@@ -54,5 +54,6 @@ with patch.object(site, 'today', return_value='2025-01-02'):
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory() as tmp:
-        rehearse(Path(tmp).resolve())
+    for essay in (True, False):
+        with TemporaryDirectory() as tmp:
+            rehearse(Path(tmp).resolve(), essay=essay)

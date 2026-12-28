@@ -96,6 +96,12 @@ h1{font-size:clamp(42px,5.1vw,68px);line-height:1.18}
 .hero p{max-width:20em}.read p{text-align:left}
 #research .lead{font-size:1.32em}
 #research h2{margin-top:1.65em}
+#numbers{margin:1.6em 0;padding:10px 14px;border-left:2px solid var(--blue);font-size:.9em}
+#numbers figure{margin-top:15px}
+#numbers summary,#theatre summary{font:600 16px/1.7 system-ui,sans-serif}
+#theatre{margin-bottom:36px}
+#theatre summary{margin-bottom:22px}
+#theatre section:last-child{margin-bottom:0}
 #extras{padding-top:28px;border-top:1px solid var(--line);margin-bottom:24px}
 #extras a{display:inline-block;margin-right:18px}
 @media(max-width:880px){.hero{display:block}h1{font-size:clamp(36px,10.4vw,58px)}.hero p{max-width:none}}
@@ -162,12 +168,8 @@ h1{font-size:clamp(42px,5.1vw,68px);line-height:1.18}
 </figure>
 <p>十个人，每人摆五回。平均有 <strong>3.7 回</strong>，动物和池塘的关系保留了下来。原先朝着湖的还朝着湖，原先背对湖的也照旧。<a href="https://moodle.unifr.ch/pluginfile.php/1102763/mod_folder/content/0/Levinson2002.pdf#page=20">[3，页 177–179]</a></p>
 <p>没人能凭这一点断定谁心里念着鸭子。可那张转了个角度的桌子，终于让我们看见了原先藏在「朝南」里的另一种记法。</p>
-<p>回头看看，开场那句「鸭子不用记」，我得收回一半。</p>
-<p>鸭子确实不用你摆。可要是把它们拿走，我连那三只动物要上哪儿去都忘了。</p>
-</section>
-<nav class="read" id="extras" aria-label="延伸阅读"><a href="#sources">论文出处 ↓</a><a href="#mechanism">换到剧场试试 ↓</a><a href="#top">回到页首 ↑</a></nav>
-<section class="read" id="numbers">
-<h2>再看一眼那 3.7 回</h2>
+<details id="numbers">
+<summary>另一组只转了半圈，平均是 3.8 回</summary>
 <figure class="data">
 <h3>平均每人 5 次里，有几次保留了与池塘的朝向关系？</h3>
 <div><span>转 90°</span><i style="--p:74%"></i><b>3.7 次</b></div>
@@ -176,9 +178,14 @@ h1{font-size:clamp(42px,5.1vw,68px);line-height:1.18}
 </figure>
 <p>两根柱子几乎一样高。区别在于，转半圈时，朝着池塘和保持原方向可能碰巧是同一个动作。转直角后，两种摆法分开了。两组均值的差异没有达到统计显著，也不能据此认定大家用的记法相同。</p>
 <p>同一个人摆五遍，人数仍只算一个。直角组里，五回中至少三回保留池塘关系的人超过一半，但总共只有十个人。凭这组数据，还说不准大多数人都会这么摆，更不能断定母语在其中起了多大作用。<a href="https://moodle.unifr.ch/pluginfile.php/1102763/mod_folder/content/0/Levinson2002.pdf#page=20">[3，§4.4.2]</a></p>
+</details>
+<p>开场那句「鸭子不用记」，我得收回一半。</p>
+<p>鸭子确实不用你摆。可要是把它们拿走，我连那三只动物要上哪儿去都忘了。</p>
 </section>
+<nav class="read" id="extras" aria-label="延伸阅读"><a href="#sources">论文出处 ↓</a><a href="#top">回到页首 ↑</a></nav>
+<details id="theatre" class="read">
+<summary>番外　／　剧场里的方向</summary>
 <section class="read" id="mechanism">
-<div class="kicker">番外　／　剧场里的方向</div>
 <h2>花瓶没动，左右换了</h2>
 <p>想象你坐在观众席，台上只有一把朝着你的椅子。花在椅子左边。现在你上台坐好，伸手去够那束花。</p>
 <p>伸的是右手。</p>
@@ -221,6 +228,7 @@ h1{font-size:clamp(42px,5.1vw,68px);line-height:1.18}
 <p>在观众只坐一面的剧场里，英文舞台指令 <i>stage left</i> 取演员面向观众时的左侧。这个名字一旦定下来，舞台空了，台左也还在。<a href="https://accesscms.asc.edu/AventaCourses/access_courses/theatre_ua_v18/00_unit/course_vocab.htm">[4]</a></p>
 <p>所以，当演员背对观众，听到要往台左去，他得往自己的右边走。</p>
 </section>
+</details>
 </article>
 <section class="read exercise" id="quiz">
 <div class="kicker">自愿练习　/　三道单选题</div>
@@ -286,6 +294,15 @@ try{mode=localStorage.getItem(modeKey)!=='off'
 function warn(){
  el('warning').textContent=[modeError?'阅读偏好未能保存。':'',broken?'旧记录格式异常，已保留原件，本次请导出记录。':blocked?'浏览器本地保存不可用，关闭前请复制或导出记录。':''].join('')
 }
+function openSection(){
+ const target=document.getElementById(location.hash.slice(1))
+ if(target && target.closest('#theatre') && target.id!=='theatre'){
+  el('theatre').open=true
+  target.scrollIntoView()
+ }
+}
+window.addEventListener('hashchange',openSection)
+openSection()
 function displayMode(){
  draw()
  document.documentElement.classList.toggle('immersive',mode)

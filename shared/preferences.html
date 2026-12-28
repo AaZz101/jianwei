@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阅读偏好 · 见微</title>
+<style>
+:root{--paper:#f7f4ea;--ink:#1f342c;--rust:#a13d1e;--line:#c9c5b2;--soft:#645f51;--serif:"Songti SC","STSong",serif}
+*{box-sizing:border-box}
+html{scroll-padding-bottom:100px}
+[hidden]{display:none!important}
+body{margin:0 auto;width:min(860px,90%);color:var(--ink);background:var(--paper);font:16px/1.65 system-ui,sans-serif}
+header,footer,.check{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:2px solid;padding:21px 0}
+strong{display:flex;align-items:center;gap:10px;font:700 29px var(--serif)}
+svg{width:36px}
+small,p,summary{color:var(--soft);font:14px/1.65 system-ui,sans-serif}
+h1{font:700 clamp(32px,4vw,43px)/1.4 var(--serif);letter-spacing:.05em;margin:32px 0 0}
+h2,summary{font:600 23px/1.5 var(--serif);margin:0 0 12px;color:var(--ink)}
+summary{cursor:pointer;font-size:19px;margin:0}
+p{margin:5px 0 0}
+section,details{border-bottom:1px solid var(--line);padding:26px 0}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+label{display:block;font-weight:500}
+label>span{display:block;font-weight:400}
+label>small{display:block;font-weight:400;margin-top:3px}
+input,select,button{font:inherit;color:inherit;accent-color:var(--ink)}
+input:not([type=checkbox]),select{display:block;width:100%;max-width:100%;height:46px;padding:7px 11px;color:var(--ink);border:1px solid #a7a38e;border-radius:5px;margin-top:6px;background:#fffdf7}
+input[type=checkbox]{width:22px;height:22px;flex-shrink:0;margin:0}
+input::placeholder{color:#777363;font-weight:400}
+.wide{grid-column:1/-1}
+.check{justify-content:start;align-items:baseline;cursor:pointer}
+.check input{align-self:flex-start;margin-top:3px}
+.check b{font-weight:600}
+.check small{display:block;max-width:44em}
+.check+.check{margin-top:16px}
+details .cols{margin:18px 0 8px}
+:focus-visible{outline:3px solid var(--rust);outline-offset:3px}
+footer{position:sticky;bottom:0;z-index:1;padding:16px 0 22px;background:var(--paper);box-shadow:0 -1px var(--line)}
+footer p{margin:0;overflow-wrap:anywhere}
+button{border:0;border-radius:5px;cursor:pointer;flex-shrink:0;padding:10px 24px;background:var(--ink);color:#fff}
+button:hover{background:var(--rust)}
+button:disabled{background:#787665;cursor:default}
+.error{color:var(--rust);font-weight:600}
+#done{margin:25px 0 0}
+#done p{font-size:16px}
+@media(max-width:580px){
+ .cols{grid-template-columns:minmax(0,1fr);gap:15px}
+ section,details{padding:22px 0}
+ button{padding:10px 14px}
+ footer{padding:14px 0}
+ footer p{font-size:13px;line-height:1.5}
+ h1{margin-top:21px}
+}
+</style>
+</head>
+<body>
+<header><strong><svg viewBox="0 0 48 48" fill="none" stroke="#a33c1d" stroke-width="2.6" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M5 16Q16 13 24 20T44 22M3 22Q15 19 23 26T44 28M5 28Q14 25 22 32T40 35M8 34Q15 32 23 39L30 44"/><circle fill="#a33c1d" cx="30" cy="12" r="3"/></svg>见微</strong><small>本机设置</small></header>
+<main>
+<h1>阅读偏好</h1>
+<p id="note">正在读取本机偏好…</p>
+<form id="prefs" hidden autocomplete="off">
+<section>
+<h2>想读点什么</h2>
+<div class="cols">
+<label>感兴趣的题材<input name="interests" maxlength="200" placeholder="比如建筑、声音、食物"></label>
+<label>避开的题材和例子<input name="exclude" maxlength="200" placeholder="多个主题用逗号分开"></label>
+<label class="wide">喜欢的写法<input name="style" maxlength="200" placeholder="比如有时只看一组图，或留一点悬念"></label>
+</div>
+<p id="rules" hidden>本机已有长期选题规则。这里填的排除项会和它一起生效。</p>
+</section>
+<section>
+<h2>读多久，读多深</h2>
+<div class="cols">
+<label>平时有几分钟<input name="minutes" type="number" min="1" max="30" step="1" required></label>
+<label>篇幅<select name="pace"><option>随材料变化</option><option>短读</option><option>接近设定时长</option><option>周末长读</option></select></label>
+<label>起步难度<select name="level"><option>入门</option><option>通识</option><option>进阶</option></select></label>
+<label>练习<select name="practice"><option>随材料选择</option><option>只阅读</option><option>偏好练习</option></select></label>
+</div>
+<p id="pace"></p>
+</section>
+<section>
+<h2>写作和隐私</h2>
+<label class="check"><input type="checkbox" name="history"><span><b>允许参考个人记录</b>
+<small>写作时允许模型参考个人画像、已有对话、反馈和作答。关闭后，仍使用明确偏好和以往文章。</small></span></label>
+<label class="check"><input type="checkbox" name="critic"><span><b>独立审稿</b>
+<small>额外调用 Codex 阅读标题和正文，会消耗额度。每期最多初审、复审各一次。未通过时保留草稿，等待处理。</small></span></label>
+</section>
+<details>
+<summary>首页、时区和验收浏览器</summary>
+<div class="cols">
+<label>首页副标题<input name="subtitle" required maxlength="12"></label>
+<label>出刊时区<input name="timezone" required maxlength="200" placeholder="Asia/Shanghai"></label>
+<label>验收浏览器<select name="browser"><option value="auto">自动选择</option><option value="chromium">Chromium</option><option value="msedge">Microsoft Edge</option><option value="chrome">Google Chrome</option></select></label>
+</div>
+<p>副标题和时区会用于首页。更换时区会影响日期和本机模式的执行时刻。Codex 应用里的日程需单独管理。</p>
+</details>
+<footer><p id="state" role="status">保存后关闭设置服务，定时任务保持原样。</p><button type="submit">保存偏好</button></footer>
+</form>
+<div id="done" hidden role="status" tabindex="-1">
+<h2>偏好已保存</h2>
+<p>下一期选题时生效。现在可以关掉这一页了。</p>
+</div>
+</main>
+<script>
+const form=document.querySelector('form'), controls=form.elements
+const state=document.querySelector('#state'), note=document.querySelector('#note')
+const headers={'X-Jianwei-Session':location.hash.slice(1),'Content-Type':'application/json'}
+const expired='设置页已关闭或过期，请在本机重新打开「设置偏好」。'
+let config
+function hint(){
+  const minutes=controls.minutes.valueAsNumber
+  const text={'短读':'优先一两分钟能读完的小品或图解。',
+    '周末长读':'周末遇到好材料，可以读到 '+Math.min(30,Math.max(6,minutes*2))+' 分钟。',
+    '接近设定时长':'篇幅尽量接近平时的阅读时间，短一些也可以。',
+    '随材料变化':'一张图可以独立成篇，有意思的细节也可以多聊一会儿。'}
+  document.querySelector('#pace').textContent=controls.minutes.validity.valid?text[controls.pace.value]:'请填 1 到 30 分钟。'
+}
+async function load(){
+  try{
+    const res=await fetch('/preferences',{headers})
+    if(!res.ok)throw Error()
+    const result=await res.json()
+    config=result.settings
+    for(const [field,value] of Object.entries(config)){
+      if(field==='version')continue
+      if(typeof value==='boolean')controls[field].checked=value
+      else controls[field].value=value
+    }
+    document.querySelector('#rules').hidden=!result.rules
+    form.hidden=false
+    note.textContent='偏好保存在本机，写作时会供模型参考。请勿填写身份信息或密钥。'
+    hint()
+  }catch{note.textContent=expired;note.className='error'}
+}
+form.oninput=hint
+form.addEventListener('invalid',event=>{
+  const parent=event.target.closest('details')
+  if(parent)parent.open=true
+},true)
+form.onsubmit=async event=>{
+  event.preventDefault()
+  const updated={...config}
+  for(const [field,value] of Object.entries(config)){
+    if(field==='version')continue
+    const element=controls[field]
+    updated[field]=typeof value==='boolean'?element.checked:field==='minutes'?element.valueAsNumber:element.value.trim()
+  }
+  const submit=form.querySelector('button')
+  submit.disabled=true
+  try{
+    const res=await fetch('/preferences',{method:'POST',headers,body:JSON.stringify(updated)})
+    const result=await res.json()
+    if(!result.saved){
+      state.textContent=result.error||expired
+      state.className='error'
+      return
+    }
+    form.hidden=note.hidden=true
+    const done=document.querySelector('#done')
+    done.hidden=false
+    done.focus()
+  }catch{state.textContent=expired;state.className='error'}
+  finally{submit.disabled=false}
+}
+load()
+</script>
+</body>
+</html>

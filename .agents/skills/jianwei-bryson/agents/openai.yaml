@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 布莱森 · 绕远的乐趣"
+  short_description: "从小事拐进一条值得迷路的岔道，让耽误了正事的人自己买单"
+  default_prompt: "请用 $jianwei-bryson 从一件小差事写起，沿着最有意思的岔路走一趟，回来看看麻烦还在不在。"

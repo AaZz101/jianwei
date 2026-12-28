@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 阿尔伯斯 · 给眼睛留时间"
+  short_description: "把值得多看一眼的差别做进图里，让说明和数字晚一点出场"
+  default_prompt: "请用 $jianwei-albers 围绕这份材料安排一次可以自由来回看的观察，写好图边短文和无障碍说明。"

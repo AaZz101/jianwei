@@ -1,4 +1,5 @@
 """Render the local-only component or read the latest valid topic choices."""
+from html import escape
 import json
 import re
 import secrets
@@ -8,6 +9,20 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 TAGS = {"已经知道了", "不感兴趣", "有新收获", "想再深入"}
+
+
+RATINGS = ("一口气读完","还不错","有点费劲","没读下去")
+DELIGHTS = ("有画面","读着好笑","有余味","出乎意料","讲得清楚","想接着读")
+FRICTION = ("开头没吸引我","太啰嗦","讲得太浅","看不太懂","套路重复","题材无感","说教感重")
+
+
+def valid_reading(rating, reasons):
+    if not isinstance(rating,str) or rating not in ("",)+RATINGS:
+        return False
+    allowed = DELIGHTS if rating in RATINGS[:2] else FRICTION if rating else ()
+    return (isinstance(reasons,list) and len(reasons)<=2
+            and all(isinstance(x,str) and x in allowed for x in reasons)
+            and len(set(reasons))==len(reasons))
 
 
 def valid_tags(tags):
@@ -37,49 +52,97 @@ def access_key(base, issue, *, create=False):
     return token
 
 
-def embed(page, template, issue, token):
+def embed(page, template, issue, token, *, after=False):
     if page.count("<main>") != 1 or "<!-- quick-feedback -->" in page:
         raise ValueError(f"第 {issue} 期需要单一主文和未嵌入反馈的原稿")
     if template.count("__ACCESS__") != 1 or template.count("__ISSUE__") != 1:
         raise ValueError("反馈模板不完整")
     block = template.strip().replace("__ISSUE__", issue).replace("__ACCESS__", token)
+    if after:
+        # New issues keep both optional reactions below the prose. Archived pages stay byte-identical.
+        block = (block.replace("保留这种讲法。","选题时参考这次发现。")
+                 .replace("已自动保存到项目，下次选题会参考。","已存到本机。开启历史参考后，选题时会参考。"))
+        return page.replace("</main>", block+"\n</main>", 1)
     return page.replace("<main>", block + "\n<main>")
 
 
-def latest_records(known, base=None):
+def reading_block(template, issue, token):
+    if any(template.count(key) != 1 for key in ("__ISSUE__", "__ACCESS__", "__RATINGS__", "__REASONS__")):
+        raise ValueError("读感模板不完整")
+    return (template.replace("__ISSUE__", issue).replace("__ACCESS__", token)
+            .replace("__RATINGS__", json.dumps(RATINGS,ensure_ascii=False))
+            .replace("__REASONS__", json.dumps([DELIGHTS,FRICTION],ensure_ascii=False)))
+
+
+def reading_page(block, item):
+    title = escape(item["title"])
+    article = "../../" + escape(item["path"])
+    opened = block.replace('<details id="jw-reaction">','<details id="jw-reaction" open>')
+    return f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title} · 读感</title>
+<style>body{{width:min(40rem,88%);margin:10vh auto;background:#f7f4ea;color:#282821;
+font:16px/1.7 system-ui,sans-serif}}a{{color:#8e361c}}h1{{font:600 1.7rem/1.5 serif}}</style>
+<a href="../../index.html">← 见微</a><h1>{title}</h1>{opened}<a href="{article}">回到文章</a></html>"""
+
+
+def latest_records(known, base=None, *, reading=False):
     result = {}
     folder = (base or root) / "data/feedback"
     if folder.resolve() != folder:
         return result
-    for path in sorted(folder.glob("jianwei-topic-*.json")):
+    kind = "reading" if reading else "topic"
+    for path in sorted(folder.glob(f"jianwei-{kind}-*.json")):
         try:
             if path.is_symlink() or not path.is_file() or path.stat().st_size > 4096:
                 continue
             data = json.loads(path.read_text(encoding="utf-8"))
-            if not isinstance(data, dict) or data.get("schema") != "jianwei-topic-v1":
+            if not isinstance(data, dict) or data.get("schema") != f"jianwei-{kind}-v1":
                 continue
-            issue, tags = data["issue"], data["tags"]
-            if issue not in known or not valid_tags(tags):
+            issue = data["issue"]
+            if issue not in known:
                 continue
+            if reading:
+                fields = dict(rating=data["rating"],reasons=data["reasons"])
+                if not valid_reading(**fields):
+                    continue
+            else:
+                fields = dict(tags=data["tags"])
+                if not valid_tags(**fields):
+                    continue
             stamp = datetime.fromisoformat(data["updatedAt"].replace("Z", "+00:00"))
             if stamp.tzinfo is None or stamp > datetime.now(timezone.utc):
                 continue
             if issue not in result or stamp > result[issue][0]:
-                result[issue] = stamp, tags
+                result[issue] = stamp, fields
         except (ValueError, KeyError, OSError, TypeError, AttributeError, RecursionError):
             continue
-    return {i: dict(issue=i, tags=tags, updatedAt=stamp.isoformat())
-            for i, (stamp, tags) in result.items()}
+    return {i: dict(issue=i, updatedAt=stamp.isoformat(), **fields)
+            for i, (stamp, fields) in result.items()}
+
+
+def reading_summary(base, items):
+    from collections import Counter
+    records = latest_records({x["id"] for x in items},base,reading=True)
+    rows = [dict(id=x["id"],rating=rec["rating"],reasons=rec["reasons"])
+            for x in items if (rec:=records.get(x["id"])) and rec["rating"]]
+    window = {item["id"] for item in items[-30:]}
+    counts = Counter(r for row in rows if row["id"] in window for r in row["reasons"])
+    return dict(recent=rows[-12:], repeated={k:n for k,n in counts.items() if n>=2},
+                note="这是读感，不改变学科权重。连着多期才考虑调整偏好，不能用来推断掌握程度。")
 
 
 def editorial_records(base, catalog):
-    """Only carry recognized topic records and quiz evidence into the writer."""
+    """Carry only validated topic, reading and quiz fields into the writer."""
     for issue, record in latest_records(set(catalog), base).items():
         if record["tags"]:
             yield f"jianwei-topic-{issue}.json", dict(record, schema="jianwei-topic-v1")
     folder = base/"data/feedback"
     if folder.resolve() != folder:
         return
+    for issue, record in latest_records(set(catalog), base, reading=True).items():
+        if record["rating"]:
+            yield f"jianwei-reading-{issue}.json", dict(record, schema="jianwei-reading-v1")
     quizzes = {}
     for path in sorted(folder.glob("*.json")):
         try:

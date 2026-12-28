@@ -1,0 +1,115 @@
+<style>
+#jw-reaction{margin:2.5rem auto 1.5rem;max-width:42rem;border-top:1px solid #a69c8060;padding:1rem 0;font:15px/1.7 system-ui,sans-serif;text-align:left}
+#jw-reaction summary{cursor:pointer;font-size:16px;font-weight:500}
+#jw-reaction p{color:inherit;margin:.65rem 0;font:14px/1.7 system-ui,sans-serif}
+#jw-reaction .choices{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}
+#jw-reaction button{border:1px solid #a69c8099;border-radius:6px;font:inherit;color:inherit;padding:.4rem .75rem;cursor:pointer;background:transparent;width:auto;min-width:0;min-height:0}
+#jw-reaction button[aria-pressed=true]{background:#345546;color:white;border-color:#345546}
+#jw-reaction button[aria-pressed=true]:before{content:"✓ "}
+#jw-reaction [hidden]{display:none!important}
+#jw-reaction button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#jw-reaction button[data-export]{font-size:13px;text-decoration:underline;border:0;padding:0}
+</style>
+<details id="jw-reaction">
+<summary>这篇读起来怎么样？</summary>
+<p>只评价这篇的写法，和选题分开保存。再点一次可撤销。</p>
+<div class="choices ratings" role="group" aria-label="阅读感受"></div>
+<div class="why" hidden>
+<p><span></span>可选，最多两项。</p>
+<div class="choices reasons" role="group" aria-label="原因"></div>
+</div>
+<p class="sync" role="status"></p>
+<button type="button" data-export hidden>导出读感，手动放入 data/feedback/</button>
+</details>
+<script>
+(()=>{
+  const panel=document.getElementById('jw-reaction')
+  const find=s=>panel.querySelector(s)
+  const issue='__ISSUE__', key='jianwei-reading-'+issue, schema='jianwei-reading-v1'
+  const ratings=__RATINGS__, reasons=__REASONS__
+  const status=find('.sync'), download=find('[data-export]')
+  const options=value=>!value?[]:reasons[ratings.indexOf(value)<2?0:1]
+  const valid=r=>r && r.issue===issue && (r.rating==='' || ratings.includes(r.rating)) &&
+    Array.isArray(r.reasons) && r.reasons.length<=2 && r.reasons.every(x=>options(r.rating).includes(x)) &&
+    new Set(r.reasons).size===r.reasons.length && Number.isFinite(Date.parse(r.updatedAt))
+  let current={schema,issue,rating:'',reasons:[],updatedAt:null}, pending=false
+  let seq=0,retry,attempt=0
+  try {
+    const saved=JSON.parse(localStorage.getItem(key))
+    if(valid(saved?.current)){current=saved.current;pending=saved.pending===true}
+  } catch {}
+  function cache(){
+    try { localStorage.setItem(key,JSON.stringify({current,pending}));return true } catch {return false}
+  }
+  function paint(){
+    find('.why').hidden=!current.rating
+    find('.why span').textContent=ratings.slice(0,2).includes(current.rating)?'喜欢哪一点？':'哪里让你停了下来？'
+    for(const b of find('.ratings').children)b.setAttribute('aria-pressed',b.textContent===current.rating)
+    for(const b of find('.reasons').children){
+      b.hidden=!options(current.rating).includes(b.textContent)
+      b.setAttribute('aria-pressed',current.reasons.includes(b.textContent))
+    }
+    download.hidden=!pending
+  }
+  async function sync(){
+    clearTimeout(retry)
+    const serial=++seq, writing=pending, ctl=new AbortController()
+    const timer=setTimeout(()=>ctl.abort(),5000)
+    if(writing)status.textContent='正在保存…'
+    try {
+      const res=await fetch('http://127.0.0.1:49736/reading/'+issue,{method:'POST',
+        body:JSON.stringify(writing?current:{read:true}),credentials:'omit',redirect:'error',
+        headers:{'Content-Type':'application/json','X-Jianwei':'__ACCESS__'},signal:ctl.signal,keepalive:true})
+      if(!res.ok)throw Error()
+      const {record}=await res.json()
+      if(serial!==seq)return
+      if(valid(record)){
+        current={schema,issue,rating:record.rating,reasons:record.reasons,updatedAt:record.updatedAt}
+        pending=false;cache();paint()
+        status.textContent=record.rating?'已存到本机。开启历史参考后，编辑才能使用这条读感。':'已撤销。'
+      }else if(writing)throw Error()
+      else status.textContent=current.updatedAt?'目前仅保存在浏览器。':''
+      attempt=0
+    } catch {
+      if(serial!==seq)return
+      if(writing){
+        status.textContent=cache()?'已暂存浏览器，稍后重试。':'浏览器无法保存，请保持页面打开或导出。'
+        retry=setTimeout(sync,Math.min(60000,3000*2**Math.min(attempt++,5)))
+      }else status.textContent='本机服务暂未连接，点选后可导出。'
+    }finally{clearTimeout(timer)}
+  }
+  function select(value,reason){
+    if(reason){
+      const items=new Set(current.reasons)
+      if(!items.delete(value)){
+        if(items.size===2){status.textContent='最多选择两项，先点一次已选项即可取消。';return}
+        items.add(value)
+      }
+      current.reasons=[...items]
+    }else {
+      current.rating=current.rating===value?'':value
+      current.reasons=[]
+    }
+    current.updatedAt=new Date().toISOString()
+    pending=true;cache();paint();sync()
+  }
+  for(const list of [ratings,...reasons]){
+    const why=list!==ratings
+    for(const v of list){
+      const b=document.createElement('button')
+      b.type='button';b.textContent=v;b.onclick=()=>select(v,why)
+      find(why?'.reasons':'.ratings').append(b)
+    }
+  }
+  download.onclick=()=>{
+    const a=document.createElement('a')
+    a.download=key+'.json'
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(current)],{type:'application/json'}))
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  }
+  panel.addEventListener('toggle',()=>{if(panel.open)sync()})
+  window.addEventListener('online',()=>{if(pending)sync()})
+  paint()
+  if(pending&&!panel.open)sync()
+})()
+</script>

@@ -4,9 +4,9 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
 if __package__:
-    from .feedback import root, latest_records, valid_tags
+    from .feedback import root, latest_records, valid_tags, valid_reading, access_key
 else:
-    from feedback import root, latest_records, valid_tags
+    from feedback import root, latest_records, valid_tags, valid_reading, access_key
 
 PORT = 49736
 lock = Lock()
@@ -36,7 +36,7 @@ class Feedback(BaseHTTPRequestHandler):
     def allowed(self):
         return (self.headers.get('Host') == '127.0.0.1:'+str(self.server.server_port)
                 and self.headers.get('Origin') == 'null'
-                and re.fullmatch(r'/topic/([a-zA-Z0-9_-]{1,64})',self.path))
+                and re.fullmatch(r'/(topic|reading)/([0-9]{3,9})',self.path))
 
     def do_OPTIONS(self):
         self.reply(204 if self.allowed() else 403)
@@ -45,9 +45,9 @@ class Feedback(BaseHTTPRequestHandler):
         route = self.allowed()
         if not route or self.headers.get_content_type() != 'application/json':
             return self.reply(403)
-        issue = route.group(1)
+        kind, issue = route.groups()
         try:
-            token = (root/'data/.feedback-keys'/issue).read_text()
+            token = access_key(root, issue)
             if not token or not secrets.compare_digest(token,self.headers.get('X-Jianwei','')):
                 return self.reply(403)
             length = int(self.headers.get('Content-Length','0'))
@@ -60,18 +60,23 @@ class Feedback(BaseHTTPRequestHandler):
                 known = {x['id'] for x in json.loads((root/'data/catalog.json').read_text())}
                 if issue not in known:
                     return self.reply(404)
-                existing = latest_records(known).get(issue)
+                existing = latest_records(known, root, reading=kind=="reading").get(issue)
                 if payload == {'read':True}:
                     return self.reply(200,{'record': existing})
-                selected = payload['tags']
-                if not valid_tags(selected):
-                    return self.reply(400)
+                if kind == 'reading':
+                    fields = dict(rating=payload['rating'],reasons=payload['reasons'])
+                    if not valid_reading(**fields):
+                        return self.reply(400)
+                else:
+                    fields = dict(tags=payload['tags'])
+                    if not valid_tags(**fields):
+                        return self.reply(400)
                 stamp = datetime.fromisoformat(payload['updatedAt'].replace('Z','+00:00'))
                 if stamp.tzinfo is None or stamp>datetime.now(timezone.utc):
                     return self.reply(400)
                 if existing and stamp <= datetime.fromisoformat(existing['updatedAt']):
                     return self.reply(200,{'record':existing})
-                record = dict(schema='jianwei-topic-v1',issue=issue,tags=selected,updatedAt=stamp.isoformat())
+                record = dict(schema=f'jianwei-{kind}-v1',issue=issue,updatedAt=stamp.isoformat(),**fields)
                 folder = root/'data/feedback'
                 if folder.is_symlink() or folder.resolve()!=folder:
                     return self.reply(403)
@@ -79,7 +84,7 @@ class Feedback(BaseHTTPRequestHandler):
                     json.dump(record,tmp,ensure_ascii=False,indent=2)
                     tmp.flush()
                     os.fsync(tmp.fileno())
-                os.replace(tmp.name,folder/('jianwei-topic-'+issue+'.json'))
+                os.replace(tmp.name,folder/f'jianwei-{kind}-{issue}.json')
             self.reply(200,{'record':record})
         except (TypeError, ValueError, KeyError, AttributeError, RecursionError):
             self.reply(400)

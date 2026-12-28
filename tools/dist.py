@@ -1,4 +1,5 @@
 """Build a reproducible source-only ZIP. Never traverse a personal working tree."""
+from hashlib import sha256
 import json
 import re
 import stat
@@ -36,4 +37,8 @@ with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         info.create_system = 3
         info.external_attr = (stat.S_IFREG | (0o755 if name.endswith(".command") else 0o644)) << 16
         archive.writestr(info, content, compress_type=zipfile.ZIP_DEFLATED)
-print(f"{len(files)} files · {target}")
+proof = target.with_suffix(".zip.sha256")
+if proof.resolve() != proof:
+    raise ValueError("校验文件路径不能是符号链接")
+proof.write_text(f"{sha256(target.read_bytes()).hexdigest()}  {target.name}\n", encoding="ascii")
+print(f"{len(files)} files · {target} · {proof.name}")

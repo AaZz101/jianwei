@@ -1,15 +1,15 @@
 PYTHON ?= python3
 JIANWEI = $(PYTHON) -B -m jianwei
 
-.PHONY: help setup build check today new preview accept test browser rehearse verify
+.PHONY: help setup preferences build check today new preview review critic accept test browser rehearse verify
 help:
 	@$(JIANWEI) --help
 	@echo "make verify    核对站点、运行单元测试、全刊浏览器测试和临时出刊演练"
 
-setup build check today:
+setup preferences build check today:
 	$(JIANWEI) $@
 
-new preview accept:
+new preview review critic accept:
 	$(JIANWEI) $@ $(DATE)
 
 test:

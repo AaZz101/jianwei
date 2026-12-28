@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 道金斯 · 换个单位追下去"
+  short_description: "沿着一条小规则多走两步，再换一个条件，看看比喻从哪里裂开"
+  default_prompt: "请用 $jianwei-dawkins 挑一个容易混淆的小词，用能复算的模型写到比喻刚刚失效的地方。"

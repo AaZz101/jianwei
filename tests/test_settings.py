@@ -47,7 +47,7 @@ class SettingsTests(unittest.TestCase):
         project = Path(__file__).resolve().parents[1]
         shutil.copytree(project/"examples/duck", self.root/"content/2025-01-01")
         (self.root/"shared").mkdir()
-        for name in ["home.html", "feedback.html"]:
+        for name in ["home.html", "feedback.html", "reading.html"]:
             shutil.copyfile(project/"shared"/name, self.root/"shared"/name)
         self.configure("<试读>", "America/New_York", "", "", "", "private-interest", "private-limit", "", "", "y")
         site.render(self.root, self.root, collection(self.root))

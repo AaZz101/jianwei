@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 奥威尔 · 一句话的分量"
+  short_description: "把抽象的句子放回一个具体处境，也追问作者自己最得意的话"
+  default_prompt: "请用 $jianwei-orwell 从这份材料里挑一句有分量的话，写清楚谁做了什么、哪些判断还得收回来。"

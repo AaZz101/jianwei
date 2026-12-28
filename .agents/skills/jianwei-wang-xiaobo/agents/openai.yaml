@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 王小波 · 小算盘"
+  short_description: "认真算清一笔私心，让讲述者也承担自己那套道理的好处和麻烦"
+  default_prompt: "请用 $jianwei-wang-xiaobo 写一篇有点自嘲的短文，给这条规则一个值得拥护的理由。"

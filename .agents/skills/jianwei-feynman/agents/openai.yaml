@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 费曼 · 跟直觉较劲"
+  short_description: "让直觉先讲足自己的理由，看哪个不起眼的条件逼着人改口"
+  default_prompt: "请用 $jianwei-feynman 把这个现象讲给一位爱较真的朋友，试着找出原来的直觉在哪儿还管用。"

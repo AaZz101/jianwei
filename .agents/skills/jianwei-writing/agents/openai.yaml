@@ -1,4 +1,4 @@
 interface:
-  display_name: "见微 · 科普写作"
-  short_description: "根据材料选择科普写法，对照往期，让每天的阅读体验有所不同"
-  default_prompt: "请用 $jianwei-writing 为见微这一期选择适合材料的写法，并对照最近三期试写。"
+  display_name: "见微 · 杂志编辑"
+  short_description: "让材料决定语气、篇幅和留白，允许读完只留下一点好奇"
+  default_prompt: "请用 $jianwei-writing 找出这份材料里值得偏爱或较真的细节，对照近期文章，试两种不同的讲法。保留具体的判断，不虚构亲历。"

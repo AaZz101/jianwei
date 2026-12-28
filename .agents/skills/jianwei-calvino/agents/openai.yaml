@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 卡尔维诺 · 假如一座城"
+  short_description: "给想象的世界一条能活下去的规矩，看看居民怎样学会同它相处"
+  default_prompt: "请用 $jianwei-calvino 从这个概念长出一个小世界，让一个住在里面的人照自己的需要说话。"

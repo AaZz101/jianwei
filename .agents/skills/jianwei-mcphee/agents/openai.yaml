@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 麦克菲 · 材料相遇的地方"
+  short_description: "顺着地点、时间或一件东西重排事实，给读者自己接上两段的乐趣"
+  default_prompt: "请用 $jianwei-mcphee 把这些材料编成一篇纪实短稿，让两条线在最能改变读法的地方碰面。"

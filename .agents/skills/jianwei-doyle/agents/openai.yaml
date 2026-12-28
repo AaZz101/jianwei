@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 柯南·道尔 · 证物的两种用处"
+  short_description: "让证据先在寻常日子里派上用场，再从一个小麻烦里看出它的分量"
+  default_prompt: "请用 $jianwei-doyle 把这份材料写成可以边读边推想的短稿，留给读者和叙述者同样的线索。"

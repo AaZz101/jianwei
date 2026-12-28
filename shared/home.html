@@ -31,7 +31,11 @@ p{margin:10px 0 22px;color:#555346}
 .match b{color:var(--rust);margin-right:5px}
 .end{margin-top:auto;font-size:14px;color:var(--soft)}
 .end strong{white-space:nowrap}
-footer{margin:40px 0}
+footer{margin:40px 0;flex-wrap:wrap}
+footer details{max-width:100%}
+footer summary{cursor:pointer}
+footer p{max-width:32em;overflow-wrap:anywhere}
+footer code{font:13px/1.4 monospace}
 [hidden]{display:none!important}
 @media(max-width:760px){
 #list{grid-template-columns:1fr;gap:32px}
@@ -80,31 +84,67 @@ main button[aria-pressed=true],.marks button:hover,.paths button:hover,.actions 
 #journal .branch{display:block;border-left:2px solid var(--rust);padding-left:15px;margin:14px 0}
 #journal .branch button{color:var(--rust)}
 #journal .count,#storage{font-size:14px;color:var(--soft)}
-#journal .meter{display:block;height:4px;background:#ddd7c5;margin-top:4px}
-.meter i{display:block;height:100%;background:var(--rust)}
 #journal .disciplines{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px 20px}
-#journal .disciplines button{font-size:14px}
+#journal .disciplines button{font-size:15px;min-height:40px}
+#journal .disciplines span{padding-left:.5em;font-size:12px;color:var(--soft)}
 @media(max-width:500px){.paths{justify-content:space-between;gap:4px}.paths button{font-size:14px}}
+#library .marks{gap:4px 8px;line-height:1.4}
+#library .marks button{margin:0;min-height:36px}
+.marks .reaction{margin-left:auto;font-size:14px;color:var(--rust);padding:6px 0}
+.marks .remember{flex-basis:100%;text-align:left;color:var(--rust)}
+#backup{border-block:1px solid var(--line);padding:12px 0;margin:0 0 22px}
+#backup summary{cursor:pointer;color:var(--rust)}
+#backup p{font-size:14px;margin:8px 0}
+#backup button{padding:6px 12px}
+#backup input{padding:6px;max-width:100%}
+#journal .weekly{max-width:38em;margin:auto}
+#journal .weekly h2{line-height:1.45;text-wrap:pretty}
+#journal .weekly p{font:18px/2 var(--serif);margin:1em 0}
+#journal .weekly .actions a{font:14px/1.7 system-ui,sans-serif}
+#journal .weekly .actions{padding:10px 0 25px}
+#journal .route{list-style:none;padding:0 0 0 6px}
+#journal .route li{position:relative;padding:0 0 14px 21px;border-left:1px solid var(--line)}
+#journal .route li:last-child{border-color:transparent}
+#journal .route li:before{position:absolute;left:-5px;top:10px;width:9px;height:9px;content:'';background:var(--rust);border-radius:50%}
+#journal .route p{margin:4px 0;font-size:15px}
+#journal .route li:last-child p{margin:0}
+#journal .route a{font-weight:500;text-decoration:none}
+#journal .minor{font:600 19px/1.6 var(--serif);margin:24px 0 10px}
+#journal select{max-width:100%}
+#journal .threads button{padding:3px 8px;border:1px solid var(--line);border-radius:4px;font-size:14px}
+#journal .threads button[aria-pressed=true]{background:#efe5d7;border-color:var(--rust)}
+#journal .threads{gap:8px}
+#journal .return{font:21px/1.8 var(--serif)}
 </style></head><body>
 <header><a class="brand" href="index.html"><svg viewBox="0 0 48 48" fill="none" stroke="#a33c1d" stroke-width="2.6" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M5 16Q16 13 24 20T44 22M3 22Q15 19 23 26T44 28M5 28Q14 25 22 32T40 35M8 34Q15 32 23 39L30 44"/><circle fill="#a33c1d" cx="30" cy="12" r="3"/></svg>见微<span>__SUBTITLE__</span></a><nav><a id="today" href="__LATEST__">最新一期</a><button id="random">随机探索</button></nav></header>
 <main id="archive">
 <div class="paths" role="group" aria-label="阅读视图">
-<button data-view="all">全部</button><button data-view="mine">阅读足迹</button><button data-view="map">知识地图</button><button data-view="review">回顾一题</button><button data-view="week">每周回顾</button>
+<button data-view="all">全部</button><button data-view="mine">阅读足迹</button><button data-view="map">知识地图</button><button data-view="review">再读</button><button data-view="week">七日札记</button>
 </div>
 <div id="storage" role="status"></div>
 <section id="journal" hidden></section>
 <div id="library">
-<div class="tools"><h1>全部期刊<small aria-live="polite"></small></h1><div class="browse"><input id="search" type="search" aria-label="搜索期刊" placeholder="搜标题、原理或问题"><select aria-label="按学科浏览"><option value="">全部学科</option></select></div></div>
+<div class="tools"><h1>全部期刊<small aria-live="polite"></small></h1><div class="browse"><input id="search" type="search" aria-label="搜索期刊" placeholder="搜标题、片段或问题"><select aria-label="按学科浏览"><option value="">全部学科</option></select></div></div>
 <div id="shelf" class="actions" hidden>
 <button data-kind="read">读过</button><button data-kind="star">收藏</button><button data-kind="deep">想深入</button>
 </div>
+<details id="backup" hidden>
+<summary>备份与恢复阅读足迹</summary>
+<p>保存阅读标记和再读日期。文章内的答题记录与选题、读感反馈另存。</p>
+<button id="save-marks" type="button">导出足迹</button>
+<label>恢复 <input id="import-marks" type="file" accept=".json,application/json"></label>
+<p id="import-state" role="status"></p>
+<button id="merge-marks" type="button" hidden>仅补入缺少的记录</button>
+</details>
 <div id="list">
 <!-- issues -->
 <!-- /issues -->
 </div>
 <div id="empty" hidden><p>没有找到匹配的期刊</p><button type="button" id="clear">查看全部</button></div>
 </div></main>
-<footer>见微 · __SUBTITLE__<a href="#">回到页首 ↑</a></footer>
+<footer>见微 · __SUBTITLE__<details><summary>阅读偏好</summary>
+<p>在项目目录双击「设置偏好.command」，或运行 <code>python3 -B -m jianwei preferences</code>。可以选篇幅、练习或只阅读。</p>
+</details><a id="top-link" href="#">回到页首 ↑</a></footer>
 <script>
 const issues = [...document.querySelectorAll('.issue')]
 const filter = document.querySelector('select')
@@ -133,40 +173,94 @@ const storage = document.querySelector('#storage')
 const dayNumber = () => Date.parse(issueDate.format(new Date())) / 86400000
 const dateText = n => new Date(n*86400000).toISOString().slice(0,10)
 const key = 'jianwei-reading-v1:' + location.pathname
-let view = 'all', kind = 'read', focusId = entries[0].id, weekIndex = 0
-let marks = {}, temporary = false
+const views = [...document.querySelectorAll('[data-view]')].map(b=>b.dataset.view)
+const currentView = () => views.includes(location.hash.slice(1))?location.hash.slice(1):'all'
+let view = currentView(), kind = 'read', focusId = entries[0].id, weekIndex = 0
+let marks = {}, temporary = false, thread = "", destination = ""
 function unavailable() {
   temporary = true
   storage.textContent = '浏览器无法保存阅读足迹，当前页面内的标记仍可用。'
+}
+function validRow(date,row) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) &&
+    new Date(date).toISOString().slice(0,10)===date && row && typeof row==='object' && !Array.isArray(row)
+    && Object.keys(row).every(k=>[...Object.keys(flags),'stage','due'].includes(k))
+    && Object.keys(flags).every(k=>!(k in row) || typeof row[k]==='boolean')
+    && (!('stage' in row) || [0,1,2,3].includes(row.stage))
+    && (row.due==null || (row.read===true && Number.isInteger(row.due)
+      && row.due>=0 && row.due<=2932896 && [0,1,2,3].includes(row.stage)))
 }
 function loadMarks() {
   if (temporary) return
   try {
     const saved = JSON.parse(localStorage.getItem(key) || '{}')
-    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw Error()
-    for (const [date,row] of Object.entries(saved)) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !row || typeof row !== 'object' || Array.isArray(row)
-          || Object.keys(flags).some(k=>k in row && typeof row[k] !== 'boolean')
-          || (row.read && (!Number.isInteger(row.due) || Math.abs(row.due)>100000000
-            || ![0,1,2,3].includes(row.stage)))) throw Error()
-    }
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)
+        || !Object.entries(saved).every(([date,row])=>validRow(date,row))) throw Error()
     marks = saved
   } catch { unavailable() }
+}
+function persist() {
+  if (!temporary) {
+    try {localStorage.setItem(key,JSON.stringify(marks))} catch {unavailable()}
+  }
+  refresh()
+}
+const mergeButton=document.querySelector('#merge-marks')
+const importState=document.querySelector('#import-state')
+let pendingMarks=[]
+document.querySelector('#save-marks').onclick=()=>{
+  const rows=entries.filter(e=>marks[e.date]).map(e=>({date:e.date,id:e.id,title:e.title,marks:record(e)}))
+  const blob=new Blob([JSON.stringify({schema:'jianwei-marks-v1',rows},null,2)],{type:'application/json'})
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(blob)
+  a.download='jianwei-marks-'+dateText(dayNumber())+'.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+document.querySelector('#import-marks').onchange=async ev=>{
+  const file=ev.target.files[0]
+  pendingMarks=[]
+  mergeButton.hidden=true
+  if(!file)return
+  try{
+    if(file.size>4000000)throw Error()
+    const data=JSON.parse(await file.text())
+    if(data.schema!=='jianwei-marks-v1'||!Array.isArray(data.rows))throw Error()
+    const seen=new Set(), next=[]
+    for(const row of data.rows){
+      if(!row || typeof row.date!=='string'||seen.has(row.date)||!validRow(row.date,row.marks))throw Error()
+      seen.add(row.date)
+      const e=byId.get(row.id)
+      if(e && e.date===row.date && e.title===row.title && !marks[row.date])next.push(row)
+    }
+    pendingMarks=next
+    importState.textContent='可补入 '+next.length+' 期，已存在或与本刊不符的 '+(data.rows.length-next.length)+' 期会跳过。'
+    mergeButton.hidden=!next.length
+  }catch{importState.textContent='请选用本刊导出的有效足迹文件，现有记录未改动。'}
+  ev.target.value=''
+}
+mergeButton.onclick=()=>{
+  loadMarks()
+  let count=0
+  for(const row of pendingMarks)if(!marks[row.date]){marks[row.date]=row.marks;count++}
+  pendingMarks=[]
+  mergeButton.hidden=true
+  persist()
+  importState.textContent='已补入 '+count+' 期。'+(temporary?'当前页面暂存，请在关闭前导出。':'')
 }
 const record = e => marks[e.date] || {}
 const flags = {read:'读过', star:'收藏', deep:'想深入'}
 function save(e, changes) {
   marks[e.date] = {...record(e), ...changes}
-  if (!temporary) {
-    try { localStorage.setItem(key, JSON.stringify(marks)) } catch { unavailable() }
-  }
-  refresh()
+  persist()
 }
 for (const e of entries) {
+  e.remember=e.issue.parentElement.querySelector('.remember')
+  e.remember.onclick=()=>save(e,{stage:0,due:record(e).due==null?dayNumber()+1:null})
   e.buttons = [...e.issue.parentElement.querySelectorAll('[data-mark]')]
   for (const button of e.buttons) button.onclick = () => {
     const k = button.dataset.mark, on = !record(e)[k]
-    if (k === 'read') save(e,{read:on, due:on ? dayNumber()+1 : null, stage:0})
+    if (k === 'read') save(e,{read:on, due:null, stage:0})
     else save(e,{[k]:on})
   }
 }
@@ -188,40 +282,111 @@ function link(parent,e) {
 function related(e) {
   return entries.filter(x => e.related.includes(x.id) || x.related.includes(e.id))
 }
+function edge(a,b) {
+  const source=a.related.includes(b.id)?a:b
+  const target=source===a?b:a
+  return source.connections?.[target.id] ||
+    (source.related[0]===target.id && source.bridge) ||
+    b.details[b.essay?0:1].el.querySelector('span').textContent
+}
+function pathTo(start,end){
+  const queue=[start], previous=new Map([[start,null]])
+  for(const node of queue){
+    if(node===end){
+      const path=[]
+      for(let at=end;at;at=previous.get(at))path.unshift(at)
+      return path
+    }
+    for(const neighbor of related(node)){
+      if(!previous.has(neighbor)){previous.set(neighbor,node);queue.push(neighbor)}
+    }
+  }
+  return []
+}
+function topicTrails(){
+  const topics=new Map()
+  for(const e of entries)for(const tag of new Set(e.threads||[])){
+    if(!topics.has(tag))topics.set(tag,[])
+    topics.get(tag).push(e)
+  }
+  const shared=[...topics].filter(([tag,items])=>items.length>1)
+  if(!shared.length)return
+  if(!thread)thread=shared[0][0]
+  add(journal,'h2','同一个念头，走进不同的学科','minor')
+  const choices=add(journal,'div','','actions threads')
+  for(const [tag,items] of shared){
+    const b=action(choices,tag+' · '+items.length,()=>{thread=tag;draw()})
+    b.setAttribute('aria-pressed',thread===tag)
+  }
+  const route=add(journal,'ol','','route')
+  for(const e of topics.get(thread)){
+    const li=add(route,'li','')
+    link(li,e)
+    add(li,'p',e.details[0].el.querySelector('span').textContent)
+  }
+}
+function follow(start) {
+  if(entries.length<2)return
+  const group=add(journal,'details','','trail')
+  add(group,'summary','从这里能走到哪一期？')
+  const target=add(group,'select','')
+  target.setAttribute('aria-label','路径终点')
+  target.add(new Option('选择另一篇',''))
+  for(const x of entries)if(x!==start)target.add(new Option(x.id+'　'+x.title,x.id))
+  target.value=destination===start.id?'':destination
+  const result=add(group,'div','')
+  function trace(){
+    destination=target.value
+    result.replaceChildren()
+    if(!destination)return
+    const path=pathTo(start,byId.get(destination))
+    if(!path.length){
+      add(result,'p','这两期之间暂时没有明确的关联路径。')
+      return
+    }
+    const route=add(result,'ol','','route')
+    path.forEach((e,i)=>{
+      const li=add(route,'li','')
+      link(li,e)
+      if(path[i+1])add(li,'p',edge(e,path[i+1]))
+    })
+  }
+  target.onchange=trace
+  trace()
+}
 function showMap() {
   const e = byId.get(focusId)
   const all = [...new Set(entries.flatMap(x=>subjects(x.issue)))]
-  const covered = all.filter(name=>entries.some(x=>record(x).read && subjects(x.issue).includes(name)))
   add(journal,'h2','知识地图')
-  add(journal,'p','已标记读过 '+covered.length+' / '+all.length+' 个学科的文章。选择学科查看对应期刊。','count')
+  topicTrails()
+  add(journal,'h2','按学科找文章','minor')
   const grid = add(journal,'div','','disciplines trail')
   for (const name of all) {
     const group = entries.filter(x=>subjects(x.issue).includes(name))
     const read = group.filter(x=>record(x).read).length
-    const b = action(grid,name+'　'+read+'/'+group.length,()=>{
+    const b = action(grid,name,()=>{
       filter.value=name
       search.value=''
       switchView('all')
     })
-    add(add(b,'span','','meter'),'i','').style.width = (100*read/group.length)+'%'
+    add(b,'span',group.length+' 篇'+(read?' · 读过 '+read:''))
   }
-  add(journal,'h2','沿着问题走')
+  add(journal,'h2','沿着文章走','minor')
   const picker = add(journal,'select','')
   picker.style.maxWidth='100%'
   picker.setAttribute('aria-label','关联起点')
   for(const x of entries) picker.add(new Option(x.id+'　'+x.title,x.id))
   picker.value = focusId
   picker.onchange = () => { focusId = picker.value; draw() }
-  add(journal,'p',e.details[1].el.querySelector('span').textContent)
+  add(journal,'p',e.details[e.essay?0:1].el.querySelector('span').textContent)
   link(journal,e)
+  follow(e)
   const neighbors = related(e)
   if (!neighbors.length) add(journal,'p','这期还没有编辑确认的关联。')
   for (const x of neighbors) {
     const branch = add(journal,'div','','trail branch')
-    const from = e.related[0]===x.id ? e : x.related[0]===e.id ? x : null
     action(branch,'↳ '+x.id+'　'+x.title,()=>{focusId=x.id; draw()})
-    add(branch,'p',from?.bridge ||
-        x.details[1].el.querySelector('span').textContent)
+    add(branch,'p',edge(e,x))
     add(branch,'a','打开原文').href=x.issue.href
   }
 }
@@ -231,23 +396,25 @@ function showReview() {
     .sort((a,b)=>record(a).due-record(b).due || Number(!!record(b).deep)-Number(!!record(a).deep))
   const e = queue[0]
   if (!e || record(e).due>now) {
-    add(journal,'h2',e?'今天没有待回顾的题目':'从读完的一篇开始')
-    add(journal,'p',e?'下次回顾在 '+dateText(record(e).due)+'。':'在期刊下标记“读过”，明天这里就有一道题。')
+    add(journal,'h2',e?'下次再见':'哪一篇还想再见？')
+    add(journal,'p',e?'下次回顾在 '+dateText(record(e).due)+'。':'在“读过”的文章下点“留待再读”，隔天就能在这里重逢。')
     action(journal,'浏览期刊',()=>switchView('all'))
     return
   }
-  add(journal,'p',e.id+'　'+e.title+' · 今天还有 '+queue.filter(x=>record(x).due<=now).length+' 题','count')
-  const [question,answer] = e.recall || [1,0].map(n=>e.details[n].el.querySelector('span').textContent)
-  add(journal,'h2',question)
-  const reveal = action(journal,'看看思路',()=>{
+  add(journal,'p',e.id+'　'+e.title,'count')
+  const [question,answer] = e.recall || [e.essay?e.issue.querySelector('p').textContent:e.details[1].el.querySelector('span').textContent,
+    e.details[0].el.querySelector('span').textContent]
+  add(journal,'h2',question,'return')
+  const reveal = action(journal,e.essay?'翻一页':'看看思路',()=>{
     reveal.hidden=true
-    add(journal,'p',answer)
+    if(answer!==question)add(journal,'p',answer)
     link(journal,e)
     const choices = add(journal,'div','','actions')
     const stage = Math.min(3,record(e).stage+1)
     const days = [1,3,7,14][stage]
-    action(choices,'再想想 · 明天',()=>save(e,{stage:0,due:now+1}))
-    action(choices,'想起来了 · '+days+' 天后',()=>save(e,{stage,due:now+days}))
+    action(choices,'明天再看',()=>save(e,{stage:0,due:now+1}))
+    action(choices,days+' 天后再看',()=>save(e,{stage,due:now+days}))
+    action(choices,'就读到这里',()=>save(e,{stage:0,due:null}))
   })
 }
 function showWeek() {
@@ -258,14 +425,25 @@ function showWeek() {
   const pager = add(journal,'div','','actions')
   if (weekIndex+1<weeks.length) action(pager,'← 更早七天',()=>{weekIndex++;draw()})
   if (weekIndex) action(pager,'最近七天 →',()=>{weekIndex=0;draw()})
-  add(journal,'h2',start+' 至 '+dateText(last))
-  add(journal,'p',rows.length+' 期 · 标记读过 '+rows.filter(e=>record(e).read).length+' 期','count')
-  if (rows[0].week) add(journal,'p',rows[0].week)
+  const column=add(journal,'section','','weekly')
+  add(column,'div',start+' 至 '+dateText(last)+'　·　'+rows.length+' 期','count')
+  // Keep an essay visible by its publication date even when a new issue shifts the window.
+  const essays=rows.filter(x=>x.week && typeof x.week==='object')
+  for(const item of essays){
+    const week=item.week
+    add(column,'h2',week.title)
+    if(item!==rows[0])add(column,'div',item.date,'count')
+    for(const paragraph of week.paragraphs)add(column,'p',paragraph)
+    const sources=add(column,'div','','actions')
+    for(const id of week.issues)link(sources,byId.get(id))
+  }
+  if(!essays.length && typeof rows[0].week==='string')add(column,'p',rows[0].week)
+  add(journal,'h2','这七天的文章','minor')
   for (const e of rows) {
     const row=add(journal,'div','','trail')
     link(row,e)
     const d=add(row,'details','')
-    add(d,'summary',e.details[1].el.querySelector('span').textContent)
+    add(d,'summary',e.essay?'再看一眼':e.details[1].el.querySelector('span').textContent)
     add(d,'p',e.details[0].el.querySelector('span').textContent)
     if (e.bridge && e.related.length) {
       add(d,'p',e.bridge)
@@ -282,8 +460,11 @@ function draw() {
 function switchView(next) {
   view=next
   if (view==='week') weekIndex=0
+  const hash=next==='all'?'':'#'+next
+  if(location.hash!==hash)history.replaceState(null,'',location.href.split('#')[0]+hash)
   refresh()
 }
+window.addEventListener('hashchange',()=>switchView(currentView()))
 for(const b of document.querySelectorAll('[data-view]')) b.onclick=()=>switchView(b.dataset.view)
 for(const b of shelf.children) b.onclick=()=>{kind=b.dataset.kind;refresh()}
 loadMarks()
@@ -292,6 +473,12 @@ function refresh() {
   journal.hidden = mine || view==='all'
   document.querySelector('#library').hidden = !journal.hidden
   shelf.hidden=!mine
+  document.querySelector('#backup').hidden=!mine
+  for (const e of entries){
+    e.remember.hidden=!record(e).read
+    e.remember.setAttribute('aria-pressed',record(e).due!=null)
+    e.remember.textContent=record(e).due==null?'留待再读':'取消再读 · '+dateText(record(e).due)
+  }
   for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view===view)
   for (const b of shelf.children) {
     const k = b.dataset.kind
@@ -322,6 +509,7 @@ document.querySelector('#clear').onclick = () => {
   switchView('all')
   search.focus()
 }
+document.querySelector('#top-link').onclick=ev=>{ev.preventDefault();window.scrollTo(0,0)}
 search.oninput = filter.onchange = refresh
 window.addEventListener('pageshow', () => {loadMarks(); refresh()})
 window.addEventListener('storage', event => {

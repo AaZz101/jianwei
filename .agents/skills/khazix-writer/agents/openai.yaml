@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 卡兹克 · 想拉人来试试"
+  short_description: "从一次真有意思的尝试聊起，让意外、取舍和不方便的事实都在场"
+  default_prompt: "请用 $khazix-writer 把这份材料写给一个也想试试的朋友，保留不顺手的地方和你能负责的判断。"

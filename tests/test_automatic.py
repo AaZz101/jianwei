@@ -5,6 +5,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -174,6 +175,18 @@ class AutomaticTests(unittest.TestCase):
             self.assertIn("workspace-write",args)
             stage = kwargs["cwd"]
             self.assertFalse((stage/"learner-profile.md").exists())
+            # Follow the links from the temporary writer's prompt, not the host checkout.
+            hub = stage/".agents/skills/jianwei-writing/SKILL.md"
+            self.assertIn(str(hub.relative_to(stage)), (stage/"daily-prompt.md").read_text())
+            linked = {(hub.parent/link).resolve() for link in
+                      re.findall(r"\]\(([^)]+/SKILL\.md)\)", hub.read_text())}
+            self.assertIn(stage/".agents/skills/khazix-writer/SKILL.md", linked)
+            self.assertEqual(linked | {hub}, set((stage/".agents/skills").glob("*/SKILL.md")))
+            for skill in linked:
+                self.assertTrue((skill.parent/"agents/openai.yaml").is_file(), skill)
+                for link in re.findall(r"\]\(([^)]+)\)", skill.read_text()):
+                    if "://" not in link:
+                        self.assertTrue((skill.parent/link).is_file(), link)
             self.assertNotEqual((stage/"data/.feedback-keys/001").read_bytes(),
                                 (self.root/"data/.feedback-keys/001").read_bytes())
             work = stage/"workspace"/SECOND

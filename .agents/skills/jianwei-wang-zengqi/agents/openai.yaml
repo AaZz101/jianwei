@@ -1,0 +1,4 @@
+interface:
+  display_name: "见微 · 汪曾祺 · 多看一会儿"
+  short_description: "沿着物件的用处、手上的动作和寻常叫法，留一点舍不得删的闲笔"
+  default_prompt: "请用 $jianwei-wang-zengqi 把这份材料写成一则小品，取一两个舍不得错过的细节，让人多看一会儿。"
