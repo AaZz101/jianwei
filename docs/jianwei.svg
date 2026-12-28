@@ -8,14 +8,16 @@
     <clipPath id="seal"><circle cx="66" cy="68" r="56"/></clipPath>
   </defs>
   <g fill="currentColor">
-    <!-- 日出与书页 -->
-    <circle cx="66" cy="68" r="56" fill="none" stroke="currentColor" stroke-width="5.5"/>
-    <circle cx="82" cy="42" r="10"/>
-    <g clip-path="url(#seal)">
-      <path d="M3 53Q34 31 66 51T129 53V63Q98 81 66 59T3 63Z"/>
-      <path d="M2 69Q34 47 66 68T130 70V79Q98 97 66 76T2 79Z"/>
-      <path d="M2 85Q34 63 66 84T130 86V95Q98 113 66 92T2 95Z"/>
-      <path d="M2 101Q34 79 66 100T130 102V140H2Z"/>
+    <g id="emblem">
+      <!-- 日出与书页 -->
+      <circle cx="66" cy="68" r="56" fill="none" stroke="currentColor" stroke-width="5.5"/>
+      <circle cx="82" cy="42" r="10"/>
+      <g clip-path="url(#seal)">
+        <path d="M3 53Q34 31 66 51T129 53V63Q98 81 66 59T3 63Z"/>
+        <path d="M2 69Q34 47 66 68T130 70V79Q98 97 66 76T2 79Z"/>
+        <path d="M2 85Q34 63 66 84T130 86V95Q98 113 66 92T2 95Z"/>
+        <path d="M2 101Q34 79 66 100T130 102V140H2Z"/>
+      </g>
     </g>
     <!-- 见 -->
     <g transform="translate(150 12)">

@@ -6,7 +6,7 @@ import time
 import webbrowser
 
 from shared import home
-from . import settings, site
+from . import brand, settings, site
 from .editions import read_json, require
 
 
@@ -62,7 +62,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy",
-                         "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                         "default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
                          "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.end_headers()
         self.wfile.write(data)
@@ -103,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def server(root, duration=600):
     previous = settings.load(root)
-    page = (root/"shared/preferences.html").read_bytes()
+    page = brand.page((root/"shared/preferences.html").read_text(encoding="utf-8")).encode()
     http = HTTPServer(("127.0.0.1", 0), Handler)
     http.root, http.previous, http.page = root, previous, page
     http.timeout = 1

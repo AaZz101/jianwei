@@ -56,6 +56,23 @@ class ProjectTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "暂未就绪"):
             site.verify(self.root, SECOND)
 
+    def test_masthead_upgrade_requires_exact_old_page(self):
+        expected = self.page.read_bytes()
+        with patch("jianwei.brand.article", side_effect=lambda html: html):
+            old = site.article(collection(self.root)[0],
+                               (self.root/"shared/feedback.html").read_text(encoding="utf-8"),
+                               (self.root/"shared/reading.html").read_text(encoding="utf-8"),
+                               feedback.access_key(self.root, "001"))[0]
+        self.assertIn(b'rel="icon"', expected)
+        self.assertIn(b'data:image/svg+xml;base64,', expected.split(b"<main>")[0].split(b"</title>")[1])
+        self.page.write_bytes(old + b"<!-- edited -->")
+        with self.assertRaisesRegex(ValueError, "未覆盖"):
+            self.build()
+        self.assertEqual(self.page.read_bytes(), old + b"<!-- edited -->")
+        self.page.write_bytes(old)
+        self.build()
+        self.assertEqual(self.page.read_bytes(), expected)
+
     def test_check_never_repairs_or_overwrites(self):
         self.page.write_text("保留本地修改")
         with self.assertRaisesRegex(ValueError, "未覆盖"):

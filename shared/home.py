@@ -60,7 +60,8 @@ def render(template, editions, settings, guide=None):
         raise ValueError("首页模板缺少唯一的期刊列表或最新一期入口")
     dates = {e.item["id"]:date.fromisoformat(e.item["date"]) for e in editions}
     cards = '\n'.join(card(issue, guide or {}, dates) for issue in reversed(editions))
-    return (template.replace("__ZONE__", settings["timezone"])
+    from jianwei import brand
+    return (brand.page(template).replace("__ZONE__", settings["timezone"])
             .replace('__LATEST__', escape(editions[-1].item['path']))
             .replace("__SUBTITLE__", escape(settings["subtitle"]))
             .replace('<!-- issues -->', '<!-- issues -->\n' + cards))

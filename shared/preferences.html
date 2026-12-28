@@ -12,8 +12,7 @@ html{scroll-padding-bottom:100px}
 body{margin:0 auto;width:min(860px,90%);color:var(--ink);background:var(--paper);font:16px/1.65 system-ui,sans-serif}
 header,footer,.check{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header{border-bottom:2px solid;padding:21px 0}
-strong{display:flex;align-items:center;gap:10px;font:700 29px var(--serif)}
-svg{width:36px}
+header img{display:block;width:clamp(100px,30vw,124px)}
 small,p,summary{color:var(--soft);font:14px/1.65 system-ui,sans-serif}
 h1{font:700 clamp(32px,4vw,43px)/1.4 var(--serif);letter-spacing:.05em;margin:32px 0 0}
 h2,summary{font:600 23px/1.5 var(--serif);margin:0 0 12px;color:var(--ink)}
@@ -55,7 +54,7 @@ button:disabled{background:#787665;cursor:default}
 </style>
 </head>
 <body>
-<header><strong><svg viewBox="0 0 48 48" fill="none" stroke="#a33c1d" stroke-width="2.6" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M5 16Q16 13 24 20T44 22M3 22Q15 19 23 26T44 28M5 28Q14 25 22 32T40 35M8 34Q15 32 23 39L30 44"/><circle fill="#a33c1d" cx="30" cy="12" r="3"/></svg>见微</strong><small>本机设置</small></header>
+<header><strong><img src="../docs/jianwei.svg" width="124" alt="见微"></strong><small>本机设置</small></header>
 <main>
 <h1>阅读偏好</h1>
 <p id="note">正在读取本机偏好…</p>

@@ -8,7 +8,7 @@ import re
 from time import sleep
 from zoneinfo import ZoneInfo
 
-from . import settings, style
+from . import brand, settings, style
 from .editions import read_json, require, strings, collection
 
 
@@ -85,9 +85,9 @@ def report(data):
                     '<details><summary>原始数据</summary><pre>'+raw+'</pre></details></details>')
         parts.append('<li><time>'+escape(row["at"][11:19])+'</time><div>'+
                      escape(row["detail"])+more+'</div></li>')
-    return '''<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+    return brand.page('''<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
 <title>见微 · 每日执行档案</title><style>
 body{background:#faf8f1;color:#24352e;margin:5vh auto;max-width:46rem;padding:0 5%;font:16px/1.75 system-ui}
 h1{font:600 30px/1.25 serif}li{display:flex;gap:1em;border-top:1px solid #ccd2cc;padding:1em 0}
@@ -96,9 +96,9 @@ summary{cursor:pointer}dt{font-size:14px;color:#6c674f}dd{margin:0 0 .75em}dd p{
 dd dl{margin:.4em 0 1em;padding-left:.9em;border-left:2px solid #ccc6a9}
 @media(max-width:520px){li{display:block}time{font-size:13px}h1{font-size:22px}}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 system-ui}
-</style><body><small>见微　·　本机私有</small><h1>'''+escape(data['date'])+"""　执行档案</h1>
+</style><body><header style="display:flex;align-items:center;justify-content:space-between"><img src="../docs/jianwei.svg" width="124" alt="见微"><small>本机私有</small></header><h1>'''+escape(data['date'])+"""　执行档案</h1>
 <p>时间为程序记录各步骤的时刻。编辑判断由作者或审稿人提供。未记录的步骤不能认定已执行。系统接收通知不代表读者已看到。</p>
-<ol>"""+"".join(parts)+"</ol></body></html>"
+<ol>"""+"".join(parts)+"</ol></body></html>")
 
 
 def compact(text):

@@ -36,6 +36,8 @@
 
 ## 构建桌面预览包
 
+网页、应用和新建的原生通知组件共用 [见微标志](jianwei.svg)。页面内嵌图形，离线阅读无需加载外部图片。桌面打包时从圆印生成 macOS 的 ICNS 以及 Windows 安装器和快捷方式用的 ICO。macOS 使用系统自带的 `sips` 和 `iconutil`，在其他系统打包 Windows 版需安装 librsvg 的 `rsvg-convert` 命令。
+
 预览包使用本地浏览器呈现界面。应用包内只有公开清单文件和单独准备的运行时。macOS 为本地临时签名，Windows 未签名。尚未公证或通过 Windows 真机验收，请在受控环境测试。不要关闭系统安全防护。
 
 - Apple Silicon 开发机需命令行开发工具。用 `uv python install --no-bin --install-dir "$PWD/workspace/runtime" 3.12.13` 准备干净的独立运行时，再执行 `python3 -B tools/desktop.py --mac workspace/runtime/cpython-3.12.13-macos-aarch64-none`。双击解压的应用后首次复制项目到用户的 `Library/Application Support/Jianwei`，后续复用它。请在该目录管理设置，应用本身不覆盖旧项目。打包时自动在隔离用户目录自测。

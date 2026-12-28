@@ -8,10 +8,14 @@ import plistlib
 import re
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from jianwei import brand
+
 WINDOWS = "cda80a9b1e75c0f1b4f9872ca1b417f0d19bce32facc811aea9180e70fad5fb9"
 TZDATA = "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec"
 
@@ -41,6 +45,7 @@ def windows(tmp,output,options):
         with zipfile.ZipFile(path) as archive:
             archive.extractall(runtime)
     (runtime/"python314._pth").write_text("python314.zip\n.\n..\n",encoding="ascii")
+    brand.windows_icon(runtime/"Jianwei.ico")
     subprocess.run([options.makensis,"-V2","-DSOURCE="+str(source),"-DOUTPUT="+str(output),
                     str(ROOT/"tools/windows.nsi")],check=True)
 
@@ -116,9 +121,10 @@ build_time_vars = {k: v.replace("@RUNTIME_PREFIX@",sys.prefix) if isinstance(v,s
     for path in runtime.rglob("*"):
         if path.is_symlink() or (path.is_file() and str(Path.home()).encode() in path.read_bytes()):
             raise ValueError("运行时中存在构建机路径，请使用全新安装的 Python")
+    brand.mac_icon(base/"Resources/Jianwei.icns")
     (base/"MacOS").mkdir()
     (base/"Info.plist").write_bytes(plistlib.dumps(dict(CFBundleIdentifier="org.jianwei.desktop",
-        CFBundleExecutable="Jianwei",CFBundleName="见微",CFBundlePackageType="APPL",
+        CFBundleExecutable="Jianwei",CFBundleIconFile="Jianwei.icns",CFBundleName="见微",CFBundlePackageType="APPL",
         CFBundleVersion="1",CFBundleShortVersionString=json.loads((ROOT/"package.json").read_text())["version"],
         LSUIElement=True)))
     source = tmp/"launcher.m"

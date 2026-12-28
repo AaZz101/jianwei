@@ -127,7 +127,7 @@ def reading_page(block, item):
 <title>{title} · 读感</title>
 <style>body{{width:min(40rem,88%);margin:10vh auto;background:#f7f4ea;color:#282821;
 font:16px/1.7 system-ui,sans-serif}}a{{color:#8e361c}}h1{{font:600 1.7rem/1.5 serif}}</style>
-<a href="../../index.html">← 见微</a><h1>{title}</h1>{opened}<a href="{article}">回到文章</a></html>"""
+<a href="../../index.html" aria-label="见微，返回全部期刊"><img src="../docs/jianwei.svg" width="124" alt="见微"></a><h1>{title}</h1>{opened}<a href="{article}">回到文章</a></html>"""
 
 
 def latest_records(known, base=None, *, reading=False):

@@ -24,7 +24,7 @@ make new
 新稿默认 `format` 为 `reading`。可以只有正文、来源和返回链接。参看[无练习样稿](../examples/essay/index.html)和[元数据](../examples/essay/issue.json)。在 draft 内只放下列原稿文件。
 
 - `issue.json` 保留 new 生成的期号、日期和路径，填写 title、intro 和 subjects。related 填有关联的往期期号，没有就留空数组。echo 可是一句让人愿意回头的观察。允许不填 question、principle、category、prerequisites、status。不要伪造未出过的题或答题记录。
-- `index.html` 使用 UTF-8、响应式宽度、自包含样式与脚本。正文用一个字面量 `<main>` 和对应的结束标签，题名用唯一的 `<h1>`。浏览器标签为 `<title>题名 · 见微 期号</title>`。保留 `../../index.html` 链接和 `#sources` 区域，给出出处、可复核的观察或图示方法。每个 related 都有对应的 `../YYYY-MM-DD/index.html`。以 `</html>` 结束，勿手工嵌入反馈、复制成品或使用外部脚本。选题与读感自动放在新稿末尾。来源可以折叠，但影响判断的限定要留在原处。
+- `index.html` 使用 UTF-8、响应式宽度、自包含样式与脚本。正文用一个字面量 `<main>` 和对应的结束标签，题名用唯一的 `<h1>`。浏览器标签为 `<title>题名 · 见微 期号</title>`。在 `<main>` 之前用 `<a href="../../index.html">见微</a>` 返回首页。预览、出刊和手机导出会自动换成刊标，并嵌入标签页图标。保留 `#sources` 区域，给出出处、可复核的观察或图示方法。每个 related 都有对应的 `../YYYY-MM-DD/index.html`。以 `</html>` 结束，勿手工嵌入反馈、复制成品或使用外部脚本。选题与读感自动放在新稿末尾。来源可以折叠，但影响判断的限定要留在原处。
 - `cover.jpg` 可省，首页按约 2.12 比 1 裁切。正文示意图内嵌，文字说明要能补足图意。动态演示可暂停、重置，键盘和触屏均可用。默认打开就能读，不做操作也能看到关键材料。
 
 ### 静读、看图和动手都属于阅读

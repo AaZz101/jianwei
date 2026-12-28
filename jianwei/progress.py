@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import site
+from . import brand, site
 from .settings import load
 from .editions import read_json, day
 
@@ -67,7 +67,7 @@ def record(root, stamp, step, detail="", ready=None):
                   begin=str(state.get("started",0)), end=str(state.get("ended",0)),
                   refresh='' if step==5 else '<meta http-equiv="refresh" content="8">')
     html = re.sub(r"@@([a-z]+)@@",lambda m: values[m[1]],template.read_text(encoding="utf-8"))
-    site.write(root/"data/progress.html",html)
+    site.write(root/"data/progress.html",brand.page(html))
 
 
 @contextmanager

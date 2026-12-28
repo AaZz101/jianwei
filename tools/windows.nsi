@@ -1,4 +1,5 @@
 Unicode true
+Icon "${SOURCE}\runtime\Jianwei.ico"
 RequestExecutionLevel user
 Name "见微"
 OutFile "${OUTPUT}"
@@ -14,6 +15,6 @@ Section "见微"
   clean:
   SetOutPath "$INSTDIR"
   File /r "${SOURCE}\*"
-  CreateShortcut "$SMPROGRAMS\见微.lnk" "$INSTDIR\runtime\pythonw.exe" "-B -X utf8 -m jianwei desktop"
-  CreateShortcut "$DESKTOP\见微.lnk" "$INSTDIR\runtime\pythonw.exe" "-B -X utf8 -m jianwei desktop"
+  CreateShortcut "$SMPROGRAMS\见微.lnk" "$INSTDIR\runtime\pythonw.exe" "-B -X utf8 -m jianwei desktop" "$INSTDIR\runtime\Jianwei.ico" 0
+  CreateShortcut "$DESKTOP\见微.lnk" "$INSTDIR\runtime\pythonw.exe" "-B -X utf8 -m jianwei desktop" "$INSTDIR\runtime\Jianwei.ico" 0
 SectionEnd

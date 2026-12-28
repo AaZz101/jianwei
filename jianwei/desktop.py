@@ -11,7 +11,7 @@ import time
 import webbrowser
 from urllib import request
 
-from . import automatic, preferences, scheduler, settings, site, upgrade
+from . import brand, automatic, preferences, scheduler, settings, site, upgrade
 from .editions import read_json, require
 from .install import node_ready, codex_path
 
@@ -19,12 +19,12 @@ from .install import node_ready, codex_path
 def mobile(root):
     """Start from reviewed source, never from a personalized publication."""
     edition = site.collection(root)[-1]
-    page = site.feedback.reading_interactions(edition.page)
+    page = brand.article(site.feedback.reading_interactions(edition.page))
     page = page.replace('../../index.html','#mobile-top')
     page = re.sub(r'href="\.\./\d{4}-\d{2}-\d{2}/index\.html"', 'href="#mobile-top"',page)
     if "<body" not in page:
         page = page.replace("<main>",'<main><span id="mobile-top"></span>',1)
-    page = re.sub(r'(<body\b[^>]*>)',r'\1<div id="mobile-top" style="padding:12px;text-align:center">见微 · 离线单篇 · 关联文章请在原刊阅读</div>',page,count=1)
+    page = re.sub(r'(<body\b[^>]*>)',r'\1<div id="mobile-top" style="padding:12px;text-align:center">离线单篇 · 关联文章请在原刊阅读</div>',page,count=1)
     page = re.sub(r'(<head\b[^>]*>|<html\b[^>]*>)(?=\s*<meta)',r'''\1<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'">''',page,count=1)
     require("Content-Security-Policy" in page and not re.search(
         r"X-Jianwei|127\.0\.0\.1|(?<![0-9a-f])[0-9a-f]{48}(?![0-9a-f])",page),
@@ -185,7 +185,7 @@ class Handler(preferences.Handler):
 
 
 def server(root,duration=3600):
-    page = (root/"shared/desktop.html").read_bytes()
+    page = brand.page((root/"shared/desktop.html").read_text(encoding="utf-8")).encode()
     http = ThreadingHTTPServer(("127.0.0.1",0),Handler)
     http.root,http.page,http.timeout = root,page,1
     http.host = "127.0.0.1:"+str(http.server_port)

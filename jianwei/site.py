@@ -3,7 +3,7 @@ import json
 from html import escape
 import re
 from datetime import date, datetime
-from . import style, curation, audit
+from . import brand, style, curation, audit
 from zoneinfo import ZoneInfo
 import os
 import shutil
@@ -53,7 +53,7 @@ def validate_outputs(base, editions):
         require(marker.parent.name in known, f"{marker} 未关联源码")
 
 
-def article(e, component, reaction, token):
+def _article_body(e, component, reaction, token):
     number = e.item["id"]
     modern = e.item.get("format") in ("reading","practice")
     page = e.page if modern else feedback.reading_interactions(e.page)
@@ -61,7 +61,12 @@ def article(e, component, reaction, token):
     block = feedback.reading_block(reaction, number, token)
     if modern:
         html = html.replace("</main>",block+"\n</main>",1)
-    return html.encode(), feedback.reading_page(block,e.item).encode()
+    return html, block
+
+
+def article(e, component, reaction, token):
+    html, block = _article_body(e, component, reaction, token)
+    return brand.article(html).encode(), brand.page(feedback.reading_page(block,e.item)).encode()
 
 
 def render(root, base, editions, *, check=False, preview=False):
@@ -88,7 +93,10 @@ def render(root, base, editions, *, check=False, preview=False):
         pages[page], responses[base/"data/reading"/f"{number}.html"] = article(e, component, reaction, token)
         if not check and not preview and page.is_file() and page.resolve()==page:
             existing = page.read_bytes()
-            if existing != pages[page] and feedback.legacy_page(
+            # Only the exact previous renderer output is eligible for a masthead update.
+            if existing != pages[page] and existing == _article_body(e, component, reaction, token)[0].encode():
+                migrations[page] = existing
+            elif existing != pages[page] and feedback.legacy_page(
                     e.page, existing.decode("utf-8",errors="replace"),number,token,
                     after=e.item.get("format") in ("reading","practice")):
                 migrations[page] = existing

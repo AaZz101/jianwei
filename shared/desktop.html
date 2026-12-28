@@ -3,11 +3,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>见微 · 本机书桌</title>
 <style>
-*{box-sizing:border-box}body{margin:0 auto;max-width:820px;padding:24px 6vw 64px;background:#f8f6ef;color:#262d28;font:16px/1.7 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0 auto;max-width:820px;padding:24px 6vw 64px;background:#f7f4ea;color:#262d28;font:16px/1.7 system-ui,sans-serif}
 @media(min-width:890px){body{padding:32px}}
 header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 header{border-bottom:2px solid;margin-bottom:22px}h1,h2{font-family:Georgia,"Songti SC",serif}
-h1{letter-spacing:.08em;font-size:34px;margin:0 0 10px}h2,summary{font-size:21px;margin:0;font-weight:700}
+h1{margin:0 0 16px}h1 img{display:block;width:clamp(100px,30vw,124px)}#version{margin-bottom:16px;font-size:14px;color:#565d54}h2,summary{font-size:21px;margin:0;font-weight:700}
 p{margin:8px 0 14px}small,footer,p{color:#565d54}section,details{border-bottom:1px solid #c7c9be;padding:20px 0}
 button,select,input{font:inherit;border:1px solid #a5aaa1;border-radius:6px;color:#223b33;background:#fffef9;padding:8px 14px;max-width:100%}
 button,summary{cursor:pointer}button:hover{border-color:#96411e;color:#863718}button.primary{background:#204638;border-color:#204638;color:white}
@@ -16,7 +16,7 @@ form{margin:14px 0}a{color:#88361c}footer{margin-top:20px;font-size:14px}
 #note{position:sticky;top:8px;z-index:1;background:#e2eadd;border-radius:6px;padding:11px 16px;overflow-wrap:anywhere}
 #note.error{background:#f5e3d5;color:#822c11}#note:empty{display:none}#progress{overflow-wrap:anywhere}
 </style></head>
-<body><header><h1>见微</h1><span id="version">本机书桌</span></header>
+<body><header><h1><img src="../docs/jianwei.svg" width="124" alt="见微"></h1><span id="version">本机书桌</span></header>
 <div id="note" role="status" aria-live="polite">正在检查本机环境…</div>
 <main hidden>
 <section><div class="row"><h2>从一篇开始</h2><button data-action="read" class="primary">打开期刊</button></div>

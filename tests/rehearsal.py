@@ -17,6 +17,8 @@ def rehearse(root, *, essay=False):
     for folder in ("jianwei", "shared"):
         shutil.copytree(project / folder, root / folder,
                         ignore=shutil.ignore_patterns("__pycache__", "covers"))
+    (root / "docs").mkdir()
+    shutil.copyfile(project / "docs/jianwei.svg", root / "docs/jianwei.svg")
     (root / "tests").mkdir()
     shutil.copyfile(project / "tests/browser.cjs", root / "tests/browser.cjs")
     make_issue(root / "content" / FIRST, FIRST)

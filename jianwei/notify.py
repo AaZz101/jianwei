@@ -6,7 +6,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from . import site
+from . import brand, site
 
 
 def helper(root):
@@ -29,7 +29,8 @@ def prepare(root):
             exe.parent.mkdir(parents=True)
             info = dict(CFBundleIdentifier="org.jianwei.reader.notifications",
                         CFBundleExecutable="Jianwei", CFBundleName="见微", CFBundleDisplayName="见微",
-                        CFBundleVersion="1", CFBundlePackageType="APPL", LSUIElement=True)
+                        CFBundleIconFile="Jianwei.icns", CFBundleVersion="1", CFBundlePackageType="APPL", LSUIElement=True)
+            brand.mac_icon(app/"Contents/Resources/Jianwei.icns")
             site.write(app/"Contents/Info.plist",plistlib.dumps(info))
             subprocess.run(["/usr/bin/clang","-fobjc-arc","-Wno-deprecated-declarations",
                             "-framework","Cocoa",str(root/"shared/notify.m"),"-o",str(exe)],
@@ -61,6 +62,13 @@ def desktop(title, body, *, root=None, day=""):
         script = 'on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv)\nend run'
         cmd = ["osascript","-e",script,"--",title,body]
     else:
-        cmd = ["notify-send","--app-name=见微","--",title,body]
+        cmd = ["notify-send","--app-name=见微"]
+        try:
+            icon = root/"data/jianwei.svg"
+            site.write(icon, brand.artwork("tab"))
+            cmd.extend(["--icon",str(icon)])
+        except (OSError, ValueError):
+            pass  # The text notification still works on a read-only volume.
+        cmd.extend(["--",title,body])
     subprocess.run(cmd,check=True,timeout=15)
     return "系统通知"

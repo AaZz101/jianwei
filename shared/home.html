@@ -8,10 +8,10 @@ body{--rust:#a33c1d;--ink:#282821;--soft:#696455;--line:#c8c3b3;--serif:"Songti 
 a{color:inherit;text-decoration:none}
 header,.brand,.tools,footer,.meta,.end,nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
 header{padding:22px 0;border-bottom:2px solid}
-.brand{font:bold 32px var(--serif);gap:10px}
-.brand svg{width:42px}
+.brand{gap:10px;min-width:0}
+.brand img{display:block;width:138px}
 .brand span,footer,.meta,small{font:14px/1.6 "PingFang SC",sans-serif;color:var(--soft)}
-.brand span{border-left:1px solid var(--line);padding-left:14px;margin-left:6px;letter-spacing:2px}
+.brand span{overflow-wrap:anywhere;border-left:1px solid var(--line);padding-left:14px;margin-left:6px;letter-spacing:2px}
 button,select,input{font:inherit;font-size:15px;background:transparent;color:inherit;border:1px solid #aaa28e;border-radius:5px;padding:8px 14px;cursor:pointer}
 button{background:var(--ink);color:#fff;border-color:transparent}
 button:hover{background:var(--rust)}
@@ -41,7 +41,7 @@ footer code{font:13px/1.4 monospace}
 #list{grid-template-columns:1fr;gap:32px}
 .brand span{display:none}
 header{padding:16px 0}
-.brand{font-size:26px}.brand svg{width:34px}
+.brand img{width:clamp(86px,28vw,112px)}
 nav{font-size:14px;gap:12px}
 button,select,input{padding:7px 10px;font-size:14px}
 .tools{margin:24px 0 16px}
@@ -131,7 +131,7 @@ article,.issue,.meta,.end{min-width:0;overflow-wrap:anywhere}
  #backup label{display:block;margin-top:12px}
 }
 </style></head><body>
-<header><a class="brand" href="index.html"><svg viewBox="0 0 48 48" fill="none" stroke="#a33c1d" stroke-width="2.6" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M5 16Q16 13 24 20T44 22M3 22Q15 19 23 26T44 28M5 28Q14 25 22 32T40 35M8 34Q15 32 23 39L30 44"/><circle fill="#a33c1d" cx="30" cy="12" r="3"/></svg>见微<span>__SUBTITLE__</span></a><nav><a id="today" href="__LATEST__">最新一期</a><button id="random">随机探索</button></nav></header>
+<header><a class="brand" href="index.html"><img src="../docs/jianwei.svg" width="124" alt="见微"><span>__SUBTITLE__</span></a><nav><a id="today" href="__LATEST__">最新一期</a><button id="random">随机探索</button></nav></header>
 <main id="archive">
 <div class="paths" role="group" aria-label="阅读视图">
 <button data-view="all">全部</button><button data-view="mine">阅读足迹</button><button data-view="map">知识地图</button><button data-view="review">再读</button><button data-view="week">七日札记</button>
