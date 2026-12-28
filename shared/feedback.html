@@ -1,0 +1,89 @@
+<!-- quick-feedback -->
+<style>
+.quick{margin:0 0 12px;font-size:14px;color:var(--soft)}
+.quick summary{display:inline-block;cursor:pointer;color:var(--soft);font-size:14px;padding:5px 0;font-weight:500}
+.quick summary::-webkit-details-marker{display:none}
+.quick summary:after{content:" ＋";color:var(--rust)}
+.quick[open] summary:after{content:" −"}
+details.quick{border-top:none;border-bottom:1px solid var(--line)}
+.quick[open]{padding-bottom:15px}
+.quick .picks{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.quick button{font-size:14px;padding:7px 12px}
+.quick button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.quick button[aria-pressed=true]:before{content:"✓ ";}
+.quick p{margin:6px 0;line-height:1.65}
+.quick .status{color:var(--rust)}
+</style>
+<details class="quick" id="quick">
+<summary>选题反馈<span id="picked"></span></summary>
+<div class="picks" role="group" aria-label="对这期的看法，可多选">
+<button aria-pressed="false">已经知道了</button><button aria-pressed="false">不感兴趣</button><button aria-pressed="false">有新收获</button><button aria-pressed="false">想再深入</button>
+</div>
+<p id="effect"></p>
+<p class="status" role="status" id="quickStatus"></p>
+</details>
+<script>
+(()=>{
+const issue='__ISSUE__', name='jianwei-topic-'+issue, q=s=>document.querySelector('#quick '+s)
+const buttons=[...document.querySelectorAll('#quick button[aria-pressed]')]
+const labels=buttons.map(b=>b.textContent)
+const notes=['跳过这个原理的入门讲解。','近期少选相似题材，保留整个学科。','保留这种讲法。','将更深入的问题列入候选。']
+const status=q('#quickStatus'),endpoint='http://127.0.0.1:49736/topic/'+issue
+let record={issue,tags:[],updatedAt:null},pending=false,timer,attempt=0,stored=true
+function cache(){
+ try{localStorage.setItem(name,JSON.stringify({...record,pending}));stored=true}catch{stored=false}
+}
+try{
+ const old=JSON.parse(localStorage.getItem(name))
+ if(old?.issue===issue&&Array.isArray(old.tags)&&Number.isFinite(Date.parse(old.updatedAt))){
+   record.tags=labels.filter(x=>old.tags.includes(x))
+   record.updatedAt=old.updatedAt
+   pending=old.pending===true
+ }
+}catch{}
+function render(){
+buttons.forEach(b=>b.setAttribute('aria-pressed',record.tags.includes(b.textContent)))
+q('#picked').textContent=record.tags.length?' · '+record.tags.join('、'):''
+q('#effect').textContent=record.tags.length?record.tags.map(x=>notes[labels.indexOf(x)]).join('')+' 再点一次可取消。':'可多选，再点一次取消。无需答题。'
+}
+let serial=0
+async function sync(){
+ clearTimeout(timer)
+ const id=++serial,write=pending
+ if(write)status.textContent='正在保存…'
+ const controller=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),5000)
+ try{
+   const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Jianwei':'__ACCESS__'},
+    body:JSON.stringify(write?record:{read:true}),credentials:'omit',redirect:'error',keepalive:true,signal:controller.signal})
+   if(!res.ok)throw Error('save')
+   const {record:remote}=await res.json()
+   if(id!==serial)return
+   if(remote){
+     if(remote.issue!==issue||!Array.isArray(remote.tags))throw Error('invalid')
+     record={issue,tags:remote.tags.filter(t=>labels.includes(t)),updatedAt:remote.updatedAt}
+     pending=false;cache();render()
+     status.textContent=record.tags.length?'已自动保存到项目，下次选题会参考。':'已撤销，项目记录已更新。'
+   }else if(write)throw Error('empty')
+   else status.textContent=record.updatedAt?'以前的选择仅在浏览器中，重新点选即可同步。':'选中即自动保存到项目。'
+   attempt=0
+ }catch{
+   if(id!==serial)return
+   status.textContent=pending?(stored?'暂存于浏览器，自动重试中。':'暂未保存，请保持页面打开，正在重试。'):'本机服务暂未连接，稍后自动重试。'
+   timer=setTimeout(sync,Math.min(60000,2000*2**Math.min(attempt++,5)))
+ }finally{clearTimeout(timeout)}
+}
+buttons.forEach((b,i)=>b.onclick=()=>{
+const set=new Set(record.tags)
+if(!set.delete(labels[i])){set.delete(labels[[2,3,0,1][i]]);set.add(labels[i])}
+record.tags=[...set]
+record.updatedAt=new Date().toISOString()
+pending=true;cache();render();sync()
+})
+window.addEventListener('pageshow',e=>{if(e.persisted)sync()})
+window.addEventListener('online',sync)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
+render();sync()
+})()
+</script>
+<!-- end-quick-feedback -->

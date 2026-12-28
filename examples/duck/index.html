@@ -1,0 +1,388 @@
+<!doctype html><html lang="zh-CN" class="immersive"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>那两只鸭子还在接吻 · 见微 001</title><style>*{box-sizing:border-box}
+:root{--ink:#192849;--soft:#536078;--rust:#ae3721;--line:#c7cdda;--paper:#fffcf4;--blue:#244aa2;--serif:"Songti SC",STSong,serif;accent-color:var(--blue);background:var(--paper);color:var(--ink);font:18px/1.93 "PingFang SC",sans-serif}
+body{width:min(1220px,91%);margin:auto}
+a{color:var(--blue);text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover,article a,.kicker,#warning,#required{color:var(--rust)}
+article a{font-size:.85em}
+header,footer,.bar,.switches{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header{border-bottom:2px solid;padding:12px 0}
+.brand{font:bold 31px var(--serif);text-decoration:none;color:inherit}
+small,.note,figcaption{color:var(--soft);font:15px/1.75 "PingFang SC",sans-serif}
+.brand small{margin-left:8px}
+button,select{cursor:pointer;border:1px solid var(--line);font:15px/1.6 "PingFang SC",sans-serif;color:inherit;background:transparent;padding:8px 13px;border-radius:4px}
+button:hover{background:#dee6f7}
+#immerse{border:none;padding:8px 0;display:flex;align-items:center;gap:9px}
+#immerse:after{content:"";width:37px;height:22px;background:radial-gradient(circle at 11px,white 7px,transparent 8px) #727871;border-radius:22px}
+.immersive #immerse:after{background:radial-gradient(circle at 26px,white 7px,transparent 8px) var(--blue)}
+[hidden],.immersive .exercise{display:none!important}
+:focus-visible{outline:3px solid var(--rust);outline-offset:3px}
+.hero{display:grid;align-items:center;grid-template-columns:42% 58%;padding:24px 0 40px;border-bottom:1px solid var(--line);margin-bottom:44px}
+.hero p{line-height:1.7;font-size:clamp(16px,1.56vw,21px)}
+.kicker{font-size:14px;letter-spacing:.08em;font-weight:600}
+h1,h2,h3,blockquote,.lead{font:bold 1.42em/1.6 var(--serif);text-wrap:balance}
+h1{font-size:clamp(34px,4.18vw,56px);line-height:1.3;margin:20px 0;letter-spacing:-.04em}
+h2{font-size:clamp(28px,4vw,39px);margin:10px 0 20px;line-height:1.38}
+h3{font-size:1.2em;margin:0}
+.poster svg{display:block;width:100%}
+.read{max-width:690px;margin:0 auto 66px}
+figure,aside{margin:30px 0;background:#ecf1fa;padding:clamp(14px,3vw,30px)}
+figcaption{margin-top:14px}
+.bar{font-size:15px;justify-content:start}
+#quiz,#sources{border-top:2px solid;padding-top:32px}
+fieldset{border:0;padding:0;min-width:0;margin:32px 0}
+legend{font-weight:650;margin-bottom:10px}
+.choice{display:flex;align-items:baseline;gap:8px;cursor:pointer;margin:5px 0;padding:10px;line-height:1.65;background:#f1f2f7}
+.choice:has(:checked){background:#dce6ff}
+.choice input{width:16px;height:16px;flex-shrink:0}
+summary{cursor:pointer;color:var(--blue)}
+#tasks details,.answer{font-size:16px;margin-top:10px}
+.answer{border-left:3px solid var(--blue);padding-left:14px}.answer.miss{border-color:var(--rust)}
+.primary{background:var(--blue);color:white}.primary:hover{background:#1c2d54}
+textarea{width:100%;padding:10px;font-size:16px}
+ol{padding-left:1.2em}li{margin:18px 0;font-size:16px;overflow-wrap:anywhere;line-height:1.7}
+li a,li span{display:block}
+li span{color:var(--soft);font-size:15px}
+#sources>a{font-size:16px}
+footer{padding:20px 0 46px;border-top:1px solid var(--line)}
+h1{font-size:clamp(48px,5.7vw,82px);line-height:1.15}
+h2{letter-spacing:-.02em}
+strong,.lead{color:var(--blue)}
+blockquote{font-size:1.25em;margin:28px 0;border-left:4px solid #ec533e;padding:4px 0 4px 22px}
+.read p{text-align:justify;overflow-wrap:anywhere}
+article a{white-space:nowrap}
+.plan{display:grid;grid-template-columns:56% 1fr;gap:6%;align-items:center}
+.plan svg,.pond svg{width:100%;display:block}
+.pond svg{max-width:500px;margin:auto}
+#verdict{color:var(--soft);font-size:15px}
+#verdict>div{padding:10px 0;border-bottom:1px solid #bdc9dd}
+#verdict b{display:block;color:var(--ink);font:700 1.48em/1.5 var(--serif)}
+#control{margin:20px 0 4px}
+#control button{background:#fff;border-color:#acb9cf}
+#control button:hover{color:white;background:var(--blue)}
+table{width:100%;border-collapse:collapse;text-align:center;margin:32px auto 0;font-size:.94em;font-variant-numeric:tabular-nums}
+caption{text-align:left;font-size:1.14em;font-weight:bold;padding-bottom:12px}
+th,td{padding:12px 4px;border-bottom:1px solid var(--line)}
+th:first-child{text-align:left;width:46%}
+thead th{background:var(--ink);color:white;padding-inline:9px}
+.diff{color:#a12a13;font-weight:bold;background:#ffe2cd}
+.data>div{display:grid;grid-template-columns:4.8em 1fr 3.6em;align-items:center;font-size:16px;gap:10px;margin:16px 0}
+.data i{height:18px;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 2px),#ecf1fa calc(20% - 2px) 20%),linear-gradient(90deg,var(--blue) var(--p),#ced9ec var(--p))}
+.data div+div i{--blue:#526789}
+#warning:not(:empty),#required{font-size:15px}
+@media(max-width:850px){
+.hero{display:block;padding:14px 0 24px;margin-bottom:26px}
+.poster{margin-top:18px}
+h1{font-size:clamp(42px,11.5vw,64px);margin:15px 0}
+.hero p{margin:10px 0}.read{margin-bottom:46px}}
+@media(max-width:600px){
+:root{font-size:17px}.brand{font-size:23px}.brand small{font-size:13px;margin:0}
+header{padding:6px 0}.kicker,small{font-size:13px}
+blockquote,.lead{font-size:1.22em}
+.plan{display:block}.plan svg{max-height:275px}
+#verdict>div{display:flex;justify-content:space-between;align-items:center;padding:6px 0}
+#verdict b{font-size:1.15em}
+#control{gap:6px;margin-top:14px}
+#control button{padding:9px 7px;font-size:14px}
+table{font-size:14px;line-height:1.6}
+thead th{padding-inline:2px;white-space:nowrap}
+th:first-child{width:40%}figcaption,.note{font-size:14px}
+.data>div{font-size:14px;gap:5px}.data h3{font-size:18px}
+}
+</style><style>
+.hero{grid-template-columns:40% 58%;gap:2%}
+h1{font-size:clamp(42px,5.1vw,68px);line-height:1.18}
+.hero p{max-width:20em}.read p{text-align:left}
+#research .lead{font-size:1.32em}
+#research h2{margin-top:1.65em}
+#extras{padding-top:28px;border-top:1px solid var(--line);margin-bottom:24px}
+#extras a{display:inline-block;margin-right:18px}
+@media(max-width:880px){.hero{display:block}h1{font-size:clamp(36px,10.4vw,58px)}.hero p{max-width:none}}
+</style></head>
+<body id="top">
+<header><a class="brand" href="../../index.html">见微 <small>全部期刊</small></a>
+<button id="immerse" role="switch" aria-checked="true">沉浸式阅读</button></header>
+<div id="warning" role="alert"></div>
+<main>
+<section class="hero"><div><div class="kicker">第 001 期　空间认知 × 语言学</div>
+<h1>那两只鸭子<br>还在接吻</h1>
+<p>一个路痴和一个活指南针，<br>交出了两份一模一样的答卷。</p>
+<small>示例刊　／　正文约 3 分钟</small></div>
+<div class="poster"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 500" role="img" aria-label="蓝色纸湖上，两只白色玩具鸭嘴尖碰在一起。湖面倒映着它们的影子。">
+<rect width="1060" height="500" fill="#133962"/>
+<path fill="#2669ad" d="M0 90Q230 0 528 98T1060 70V500H0Z"/>
+<path fill="#469cca" d="M0 280Q170 165 510 258T1060 195V500H0Z"/>
+<g id="duck">
+<path fill="#165687" d="M105 342Q269 324 444 345L415 366L441 376L300 390L356 405L223 411L171 397L204 379Z"/>
+<path fill="#96d9da" d="M66 333Q191 318 422 333L458 343L211 352Z"/>
+<path fill="#fff9df" d="M84 174Q139 223 279 208L338 211A85 85 0 1 1 456 235Q481 295 417 328Q366 345 202 331Q101 316 84 174"/>
+<path fill="#f7b546" d="M462 168L531 195L526 203L458 218Q436 198 462 168"/>
+<path fill="#ef6241" d="M450 194L531 195L526 203L458 218Z"/>
+<path fill="#ebdcb4" d="M111 224Q190 279 321 243Q369 230 365 267Q348 321 218 298Q160 289 111 224"/>
+<circle cx="422" cy="150" r="10" fill="#102544"/>
+<circle cx="425" cy="147" r="3" fill="white"/>
+<path fill="none" stroke="#bbe4de" stroke-width="5" stroke-linecap="round" d="M35 365h101m-29 65h118m176-30h66m-174 51h74M115 92h67m-10 19h42"/>
+</g>
+<use href="#duck" transform="translate(1060 0) scale(-1 1)"/>
+<path fill="#ffd157" d="M530 62l6 28 22 6-22 6-6 28-6-28-22-6 22-6Z"/>
+</svg>
+</div></section>
+<article>
+<section class="read" id="research">
+<p class="lead">先说好，鸭子不用记。</p>
+<p>它们是泡沫塑料做的，浮在一片纸做的湖上，就在你右手边。你真正要记住的东西，是桌上另外三只玩具动物。它们排成一队，鼻子齐刷刷地朝着同一头。<a href="https://bpb-us-w2.wpmucdn.com/web.sas.upenn.edu/dist/b/383/files/2020/08/23.LiGleitman_-2002.pdf#page=16">[2]</a></p>
+<p>假如这一轮，它们正往湖边走。</p>
+<p>好，转个身。</p>
+<p>背后还有一张桌子。那两只鸭子还在接吻。请把刚才那支小队伍摆回原样。</p>
+<h2>你刚才记住了什么</h2>
+<p>我大概会在心里默念一声「往右」。三个鼻子一齐朝右，省事。</p>
+<p>可要是这间屋子有扇朝南的窗，刚才阳光正好照在动物的鼻尖上，我也可能记成「朝窗户走」。转过身，窗户到了左手边。照这个记法，整支队伍得掉头。</p>
+<p>窗户是我加的。心理学家 Peggy Li 和 Lila Gleitman 在实验里动了动那片湖。</p>
+<p>第一张桌上，右边恰好就是南边。换到第二张桌子，有些人看到湖依旧在右手边。另一些人的湖留在了南边，到了左手边。两组人摆出来的队伍，朝向明显不同。<a href="https://bpb-us-w2.wpmucdn.com/web.sas.upenn.edu/dist/b/383/files/2020/08/23.LiGleitman_-2002.pdf#page=16">[2，图 8–9]</a></p>
+<p>现在，假如你在第二组，把动物摆得鼻子朝南。有人在旁边记下一笔，说你记住了南方。</p>
+<p>你大概会觉得冤枉。</p>
+<blockquote>我只记得它们要去看鸭子。</blockquote>
+<p>这句想象中的辩白，正是另一组研究者提出的疑问。只要湖在南边，一个方向感极好的人，和一个只惦记鸭子的人，交出来的答卷就一模一样。<a href="https://moodle.unifr.ch/pluginfile.php/1102763/mod_folder/content/0/Levinson2002.pdf#page=20">[3]</a></p>
+<h2>让南方和鸭子分个家</h2>
+<p>Stephen Levinson 和同事们把两张桌子摆成了直角。新来的参与者只需要转四分之一圈。</p>
+<p>这下有意思了。要保持原来的方向，队伍得从你跟前往远处排。要奔着池塘去，就得在桌上横着排。</p>
+<figure class="pond">
+<svg viewBox="0 0 320 226" role="img" aria-label="第一张桌动物朝右，池塘也在右。第二张桌的池塘在下方，朝原方位应向右，朝池塘应向下。">
+<defs><g id="lake"><ellipse rx="22" ry="15" fill="#719be4"/><path d="M-16 -1Q-12 11 -3 4L-3 -4M16 -1Q12 11 3 4L3 -4" fill="none" stroke="white" stroke-width="5"/><circle cx="-4" cy="-4" r="4" fill="white"/><circle cx="4" cy="-4" r="4" fill="white"/></g>
+<g id="nose" fill="#a93220"><path d="M0 -4H36V-10L52 0L36 10V4H0Z"/></g></defs>
+<g fill="#1b2d59" font-size="14" text-anchor="middle"><text x="75" y="19">记住摆法</text><text x="245" y="19">转身 90° 后</text></g>
+<g fill="#fffaf0" stroke="#9ca9c1"><rect x="1" y="35" width="148" height="148" rx="7"/><rect x="171" y="35" width="148" height="148" rx="7"/></g>
+<use href="#lake" x="119" y="109"/><use href="#lake" x="236" y="158"/>
+<use href="#nose" x="34" y="109"/><use href="#nose" transform="translate(236 80) rotate(90)"/>
+<path fill="#284eb0" d="M236 76H274V70L290 80L274 90V84H236Z"/>
+<circle cx="34" cy="109" r="7" fill="#19284c"/><circle cx="236" cy="80" r="7" fill="#19284c"/>
+<g font-size="13.5" text-anchor="middle"><text x="76" y="207" fill="#182746">两条规则重合</text><text x="261" y="61" fill="#284eb0">原方位</text><text x="272" y="122" fill="#a93220">朝池塘</text><text x="245" y="207" fill="#182746">两条规则分开</text></g></svg>
+<figcaption>示意图把房间固定在纸面上。箭头是动物的鼻子朝向。为方便对照，图中把原方向画成向右。实验原图见<a href="https://moodle.unifr.ch/pluginfile.php/1102763/mod_folder/content/0/Levinson2002.pdf#page=20">图 7</a>。</figcaption>
+</figure>
+<p>十个人，每人摆五回。平均有 <strong>3.7 回</strong>，动物和池塘的关系保留了下来。原先朝着湖的还朝着湖，原先背对湖的也照旧。<a href="https://moodle.unifr.ch/pluginfile.php/1102763/mod_folder/content/0/Levinson2002.pdf#page=20">[3，页 177–179]</a></p>
+<p>没人能凭这一点断定谁心里念着鸭子。可那张转了个角度的桌子，终于让我们看见了原先藏在「朝南」里的另一种记法。</p>
+<p>回头看看，开场那句「鸭子不用记」，我得收回一半。</p>
+<p>鸭子确实不用你摆。可要是把它们拿走，我连那三只动物要上哪儿去都忘了。</p>
+</section>
+<nav class="read" id="extras" aria-label="延伸阅读"><a href="#sources">论文出处 ↓</a><a href="#mechanism">换到剧场试试 ↓</a><a href="#top">回到页首 ↑</a></nav>
+<section class="read" id="numbers">
+<h2>再看一眼那 3.7 回</h2>
+<figure class="data">
+<h3>平均每人 5 次里，有几次保留了与池塘的朝向关系？</h3>
+<div><span>转 90°</span><i style="--p:74%"></i><b>3.7 次</b></div>
+<div><span>转 180°</span><i style="--p:76%"></i><b>3.8 次</b></div>
+<figcaption>两组各 10 人，柱子满格为 5 次。90° 组来自实验 3，180° 组取实验 2 只给三只动物的条件。均值按作者编码列出。<a href="https://moodle.unifr.ch/pluginfile.php/1102763/mod_folder/content/0/Levinson2002.pdf#page=20">[3，页 177–179]</a></figcaption>
+</figure>
+<p>两根柱子几乎一样高。区别在于，转半圈时，朝着池塘和保持原方向可能碰巧是同一个动作。转直角后，两种摆法分开了。两组均值的差异没有达到统计显著，也不能据此认定大家用的记法相同。</p>
+<p>同一个人摆五遍，人数仍只算一个。直角组里，五回中至少三回保留池塘关系的人超过一半，但总共只有十个人。凭这组数据，还说不准大多数人都会这么摆，更不能断定母语在其中起了多大作用。<a href="https://moodle.unifr.ch/pluginfile.php/1102763/mod_folder/content/0/Levinson2002.pdf#page=20">[3，§4.4.2]</a></p>
+</section>
+<section class="read" id="mechanism">
+<div class="kicker">番外　／　剧场里的方向</div>
+<h2>花瓶没动，左右换了</h2>
+<p>想象你坐在观众席，台上只有一把朝着你的椅子。花在椅子左边。现在你上台坐好，伸手去够那束花。</p>
+<p>伸的是右手。</p>
+<figure id="lab">
+<div class="plan">
+<svg viewBox="0 0 300 280" role="img" aria-label="舞台俯视示意，花固定在椅子正西，箭头表示朝向。实时位置见旁边文字。">
+<defs><pattern id="floor" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M0 0H22V22" stroke="#a9bad7" stroke-width="1.2" fill="none"/></pattern></defs>
+<rect width="300" height="280" fill="#e0e8f4"/><rect x="11" y="51" width="278" height="178" rx="5" fill="url(#floor)" stroke="#8396bb"/>
+<g fill="#1e3265" font-size="15" text-anchor="middle"><text x="150" y="23">北</text><text x="150" y="269">南</text><text x="24" y="145">西</text><text x="276" y="145">东</text></g>
+<path d="M74 140H171" stroke="#233a71" stroke-width="2" stroke-dasharray="4 4"/>
+<g transform="translate(74 140)" fill="#ffbf17" stroke="#aa501a"><ellipse rx="9" ry="22"/><ellipse rx="9" ry="22" transform="rotate(60)"/><ellipse rx="9" ry="22" transform="rotate(-60)"/><circle r="7" fill="#ac3422"/></g>
+<g id="seat" transform="translate(176 140) rotate(180)">
+<rect x="-30" y="-28" width="60" height="56" rx="7" fill="#e65837"/><path d="M-35 28H35" stroke="#8d281b" stroke-width="9"/>
+<path d="M0 11V-11M-10 -1L0 -12L10 -1" stroke="white" fill="none" stroke-width="4"/></g>
+<g id="viewer" transform="translate(176 236) rotate(0)"><path d="M-20 6Q0 -11 20 6" stroke="#162648" stroke-width="10" fill="none"/><circle r="10" fill="#385ccd"/><path d="M-8 -13H8L0 -23Z" fill="#162648"/></g>
+</svg>
+<div id="verdict" aria-live="polite">
+<div><span>从<span id="eye">南侧向北</span>看</span><b id="viewSide">画面左边</b></div>
+<div><span>坐在朝<span id="facing">南</span>的椅子上</span><b id="seatSide">右手边</b></div>
+<div>按地图方位<b>椅子正西</b></div>
+</div></div>
+<div id="control" class="exercise bar"><button id="move">换到对面看</button><button id="turn">椅子顺时针转 90°</button><button id="reset">复原</button></div>
+<figcaption>原创示意，俯视舞台。蓝色小人朝向椅子，红椅上的白箭头指向坐下时的正前方。三行都在说花相对椅子的位置。</figcaption>
+</figure>
+<p>刚才说「左边」，借的是观众的眼睛。坐下来，借的是坐在椅子上的人的左右。画张北朝上的地图，花还一直在椅子正西。三种说法都拿椅子当起点，选用的方向却各有来头。这就是<strong>空间参照系</strong>。<a href="https://moodle.unifr.ch/pluginfile.php/1102763/mod_folder/content/0/Levinson2002.pdf#page=4">[1]</a></p>
+</section>
+<section class="read" id="limits">
+<h2>导演只说了句「放左边」</h2>
+<p>换一场戏。开头，观众和椅子都朝北。无论导演想让观众看见花在左边，让演员坐下能用左手拿花，还是坚持把花摆在椅子西边，道具师都能一次摆对。</p>
+<p>跟那两张桌子一样，转一下就有好戏看了。下表每次都从开头的摆法出发，只转动一方。表里的「人」指看戏的人。</p>
+<table><caption>如果每次都按原先的规则重新摆花</caption>
+<thead><tr><th scope="col">人和椅的朝向</th><th scope="col">画面左</th><th scope="col">坐者左</th><th scope="col">正西</th></tr></thead>
+<tbody><tr><th scope="row">人、椅都朝北</th><td>西</td><td>西</td><td>西</td></tr>
+<tr><th scope="row">人朝南，椅朝北</th><td class="diff">东</td><td>西</td><td>西</td></tr>
+<tr><th scope="row">人朝北，椅朝南</th><td>西</td><td class="diff">东</td><td>西</td></tr></tbody></table>
+<p>单转椅子，花要是也跟着换了边，三种说法里就只剩「坐者左」。当然，导演也可能只想拿花盆盖住地板上一道划痕。那就得把椅子搬到划痕另一边，才看得出他究竟在意什么。</p>
+</section>
+<section class="read" id="transfer">
+<h2>去台左，往右走</h2>
+<p>在观众只坐一面的剧场里，英文舞台指令 <i>stage left</i> 取演员面向观众时的左侧。这个名字一旦定下来，舞台空了，台左也还在。<a href="https://accesscms.asc.edu/AventaCourses/access_courses/theatre_ua_v18/00_unit/course_vocab.htm">[4]</a></p>
+<p>所以，当演员背对观众，听到要往台左去，他得往自己的右边走。</p>
+</section>
+</article>
+<section class="read exercise" id="quiz">
+<div class="kicker">自愿练习　/　三道单选题</div>
+<h2 tabindex="-1" id="quizHeading">换个地方，方向还算数吗？</h2>
+<p class="note">三题都选好后再提交。线索按需展开，重试会保留第一次的记录。</p>
+<form id="paper">
+<div id="tasks"></div>
+<p id="required" role="alert"></p>
+<button class="primary" id="submit">提交三题</button>
+</form>
+<div id="report" hidden>
+<h3 id="score" role="status" tabindex="-1"></h3>
+<div class="bar"><button id="retry">再试一次</button>
+<label>难度 <select id="level"><option>未知</option><option>偏易</option><option>刚好</option><option>偏难</option></select></label>
+<label>感受（可选） <select id="feeling"><option>未知</option><option>很感兴趣</option><option>有新收获</option><option>以前就知道</option><option>暂时无感</option></select></label></div>
+<p id="advice" role="status"></p></div>
+<h3>学习记录</h3>
+<p class="note">详细作答仅保存在这个浏览器。若希望下期参考，请把导出的 JSON 放进学习站的 <code>data/feedback/</code> 目录。启用本机服务后，页首选题反馈可单独同步。</p>
+<div class="bar"><button id="copy">复制学习记录</button><button id="download">导出 JSON</button><span id="copyStatus" role="status"></span></div>
+<textarea aria-label="学习记录，可手动复制" readonly rows="6"></textarea>
+</section>
+
+<section class="read" id="sources">
+<h2>出处与延伸</h2><ol><li>Stephen C. Levinson、Sotaro Kita、Daniel B. M. Haun、Björn H. Rasch（2002）<a href="https://moodle.unifr.ch/pluginfile.php/1102763/mod_folder/content/0/Levinson2002.pdf#page=4">Returning the tables: language affects spatial reasoning</a><span>Cognition 84，第 2 节，页 158，尤其脚注 3。三类空间参照系，以及参照点与方向轴的区别。</span></li>
+<li>Peggy Li、Lila Gleitman（2002）<a href="https://bpb-us-w2.wpmucdn.com/web.sas.upenn.edu/dist/b/383/files/2020/08/23.LiGleitman_-2002.pdf#page=16">Turning the tables: language and spatial reasoning</a><span>Cognition 83，第 2.2.2 节，页 280–282，图 8、9。实验 2b 的玩具鸭、两种位置安排及其对选择的影响。</span></li>
+<li>Stephen C. Levinson 等（2002）<a href="https://moodle.unifr.ch/pluginfile.php/1102763/mod_folder/content/0/Levinson2002.pdf#page=20">Returning the tables · Experiments 2 &amp; 3</a><span>同一篇回应论文，第 4.3–4.4 节，页 174–179，重点看图 7、8 和第 4.4.2 节。直角布局、计数方法、两组均值及检验。</span></li>
+<li>Alabama ACCESS 课程组<a href="https://accesscms.asc.edu/AventaCourses/access_courses/theatre_ua_v18/00_unit/course_vocab.htm">Theatre I Course Vocabulary</a><span>词条 stage left 与 stage right。面向观众的演员视角与观众视角的对应关系。</span></li>
+</ol>
+</section></main>
+<footer><a class="brand" href="../../index.html">见微 <small>全部期刊</small></a><a href="#top">回到页首 ↑</a></footer>
+<script>(()=>{
+'use strict'
+const el=id=>document.getElementById(id)
+let north=true,heading=2
+function draw(){
+ const n=mode||north,d=mode?2:heading
+ el('seat').setAttribute('transform','translate(176 140) rotate('+d*90+')')
+ el('viewer').setAttribute('transform',n?'translate(176 236) rotate(0)':'translate(176 44) rotate(180)')
+ el('eye').textContent=n?'南侧向北':'北侧向南'
+ el('viewSide').textContent=n?'画面左边':'画面右边'
+ el('facing').textContent='北东南西'[d]
+ el('seatSide').textContent=['左手边','正后方','右手边','正前方'][d]
+}
+el('move').onclick=()=>{north=!north;draw()}
+el('turn').onclick=()=>{heading=(heading+1)%4;draw()}
+el('reset').onclick=()=>{north=true;heading=2;draw()}
+const questions=[
+{kind:'机制',id:'mechanism',text:'车头朝东，树在车的正北。你站在车东侧朝西看。按司机面朝车头时的左右，树在车的哪边？',choices:['右侧，按我看见的位置。','左侧，按司机面朝车头时的位置。','前方，地图上北在上。'],right:1,why:'题目指定借司机的方向。人面朝东，左手指北，因此树在车的左侧。',mistakes:['你面朝西时右手指北，借用了旁观者的方向。','','地图的上边只约定了北，车头才决定车的前方。'],hint:'让自己坐到驾驶位，面向东，想想哪只手朝北。'},
+{kind:'边界',id:'limits',text:'模特和摄影师都朝北，伞在模特西侧。摆伞一直只按两条规则之一，跟模特左手，或固定在模特正西。哪次重摆能分辨这两条规则？',choices:['只让摄影师到模特对面。','两个人保持朝向，一起向东平移三步。','模特原地转身朝南，再按原规则摆伞。'],right:2,why:'模特朝南时左手指东，正西仍在西边，两条规则给出不同落点。',mistakes:['两条规则都不借摄影师的眼光，换摄影师位置无效。','平移改变了起点，模特的左手仍指西。',''],hint:'分别想象两条规则会把伞摆在模特的东边还是西边。哪次会分开？'},
+{kind:'迁移',id:'transfer',text:'织机上，红线在蓝线西侧。工艺要求从布的起织端望向收尾端，红线始终在蓝线左侧。起织端原在南，收尾端原在北。整幅布平铺转半圈，没有翻面。怎样验收？',choices:['站到北端朝南看，红线在东侧，仍合格。','站在南端朝北看，红线在东侧，判为不合格。','不管朝哪看，红线只有在西侧才合格。'],right:0,why:'起织端随布到了北边，验收视线也随之转向南。红线到了东侧，依旧在规定视角的左边。',mistakes:['','仍站在原来的南端，此时是从收尾端倒着看。','把随布转动的方向固定到了房间里。'],hint:'先找转动后的起织端。工艺要求的观察者要站在哪一头？'}
+]
+const key='jianwei-2025-01-01',modeKey='jianwei-immersive'
+let mode=true,blocked=false,modeError=false,broken=false
+let state={日期:'2025-01-01',期号:'001',主题:document.title.split(' ·')[0],初次预测:'未知',提示使用:'未知',首次提示使用:'未知',首次作答:'未知',重试:[],重试提示:[],难度:'未知',感受:'未知',下次建议:'未知',草稿:[null,null,null],本轮提示:[],已提交:false}
+try{mode=localStorage.getItem(modeKey)!=='off'
+ const raw=localStorage.getItem(key)
+ if(raw){
+ const old=JSON.parse(raw)
+ if(old.期号==='001'&&Array.isArray(old.草稿)&&old.草稿.length===3&&Array.isArray(old.本轮提示)&&Array.isArray(old.重试)&&Array.isArray(old.重试提示)&&(!old.已提交||Array.isArray(old.首次作答)))state=old
+ else broken=true
+ }
+}catch(e){if(e instanceof SyntaxError)broken=true;else blocked=true}
+function warn(){
+ el('warning').textContent=[modeError?'阅读偏好未能保存。':'',broken?'旧记录格式异常，已保留原件，本次请导出记录。':blocked?'浏览器本地保存不可用，关闭前请复制或导出记录。':''].join('')
+}
+function displayMode(){
+ draw()
+ document.documentElement.classList.toggle('immersive',mode)
+ el('immerse').setAttribute('aria-checked',String(mode))
+ warn()
+}
+el('immerse').onclick=()=>{
+ mode=!mode
+
+ try{localStorage.setItem(modeKey,mode?'on':'off');modeError=false}catch{modeError=true}
+ displayMode()
+}
+displayMode()
+el('tasks').innerHTML=questions.map((q,i)=>'<fieldset id="field'+i+'"><legend>'+(i+1)+'　'+q.kind+' · '+q.text+'</legend>'+
+ q.choices.map((s,j)=>'<label class="choice"><input type="radio" name="q'+i+'" value="'+j+'"><span>'+s+'</span></label>').join('')+
+ '<details id="hint'+i+'"><summary>看一条线索</summary><p>'+q.hint+'</p></details><div class="answer" id="answer'+i+'" hidden></div></fieldset>').join('')
+function suggest(){
+ const a=state.首次作答
+ if(!Array.isArray(a))return '未知'
+ const hard=state.难度==='偏难',h=state.首次提示使用
+ const pre=hard?'下次把例子拆成两步，':h?'下次保留可展开的线索，':'下次保持当前难度，'
+ if(!a[0].正确)return pre+'先在地图上画一辆车，标出车头，再画出司机的左手。'
+ if(!a[2].正确)return pre+'换成印着起点的长卷，转动后先找起点，再从那里判左右。'
+ if(!a[1].正确)return pre+'用模特和伞再试一次，找出哪次转身会让两种预测分开。'
+ return pre+(hard?'先找谁规定方向，再看谁转动了。':h?'先独立判断转身后谁的左边改变，再按需看线索。':'换成船上的座位，比较船头转向前后哪边靠岸。')
+}
+function update(write=true){
+ state.下次建议=suggest()
+ el('advice').textContent=state.下次建议
+ const {草稿,本轮提示,已提交,...record}=state
+ if(!state.重试.length)record.重试='未知'
+ if(!state.重试提示.length)record.重试提示='未知'
+ el('quiz').querySelector('textarea').value=JSON.stringify(record,null,2)
+ if(write&&!broken)try{localStorage.setItem(key,JSON.stringify(state));blocked=false}catch{blocked=true}
+ warn()
+}
+function render(){
+ const done=state.已提交
+ questions.forEach((q,i)=>{
+ const box=el('field'+i),feedback=el('answer'+i)
+ box.querySelectorAll('input').forEach(x=>{x.checked=state.草稿[i]===Number(x.value);x.disabled=done})
+ const hint=el('hint'+i)
+ hint.hidden=done
+ hint.open=!done&&state.本轮提示.includes(i)
+ feedback.hidden=!done
+ feedback.replaceChildren()
+ if(done){
+ const j=state.草稿[i],right=q.right===j
+ feedback.classList.toggle('miss',!right)
+ feedback.textContent=(right?'答对了。':'这里'+q.mistakes[j]+'正确选项是「'+q.choices[q.right]+'」。')+q.why+' '
+ const back=document.createElement('a');back.href='#'+q.id;back.textContent='回看原文';feedback.append(back)
+ }
+ })
+ el('submit').hidden=done;el('report').hidden=!done
+ el('score').textContent=done?(state.重试.length?'第 '+state.重试.length+' 次重试':'首次作答')+'　'+questions.filter((q,i)=>q.right===state.草稿[i]).length+' / 3':''
+ el('level').value=state.难度;el('feeling').value=state.感受
+ el('required').textContent=''
+}
+questions.forEach((q,i)=>{
+ el('hint'+i).ontoggle=event=>{
+ if(event.target.open&&!state.已提交&&!state.本轮提示.includes(i)){
+ state.本轮提示.push(i);state.提示使用=true;update()
+ }}
+ el('field'+i).onchange=e=>{state.草稿[i]=Number(e.target.value);el('required').textContent='';update()}
+})
+el('paper').onsubmit=e=>{
+ e.preventDefault()
+ if(mode||state.已提交)return
+ const empty=state.草稿.indexOf(null)
+ if(empty>=0){el('required').textContent='第 '+(empty+1)+' 题还没选。补全后可提交，也可以跳过自测。';el('field'+empty).querySelector('input').focus();return}
+ const result=questions.map((q,i)=>{
+ const j=state.草稿[i]
+ return {题型:q.kind,选择:q.choices[j],正确:j===q.right,误区:q.mistakes[j]||'无',用过提示:state.本轮提示.includes(i)}
+ })
+ const helped=state.本轮提示.length>0
+ if(state.提示使用==='未知')state.提示使用=helped
+ if(Array.isArray(state.首次作答)){state.重试.push(result);state.重试提示.push(helped)}
+ else{state.首次作答=result;state.首次提示使用=helped}
+ state.已提交=true
+ render();update();el('score').focus()
+}
+el('retry').onclick=()=>{
+ state.草稿=[null,null,null];state.本轮提示=[];state.已提交=false
+ render();update();el('quizHeading').focus()
+}
+el('level').onchange=e=>{state.难度=e.target.value;update()}
+el('feeling').onchange=e=>{state.感受=e.target.value;update()}
+const area=el('quiz').querySelector('textarea')
+el('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(area.value);el('copyStatus').textContent='已复制学习记录。'}
+ catch{area.focus();area.select();el('copyStatus').textContent='已选中文本，请手动复制。'}
+}
+el('download').onclick=()=>{
+ const a=document.createElement('a')
+ const url=URL.createObjectURL(new Blob([area.value],{type:'application/json'}))
+ a.href=url;a.download=key+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+}
+render();update(false)
+})()
+</script></body></html>

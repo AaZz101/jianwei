@@ -1,0 +1,85 @@
+"""Local-only, reloadable snapshots from actual work and file events."""
+from contextlib import contextmanager
+from datetime import datetime
+from html import escape
+from threading import Event, Thread
+import time
+import re
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from . import site
+from .settings import load
+from .editions import read_json, day
+
+STEPS = ("查找材料", "撰写正文", "核对来源与题目", "浏览器验收", "准备通知", "今日已出刊")
+HINTS = ("正在查找资料并准备当期选题。", "草稿目录已建立，正在组织正文与练习。",
+         "预览稿已生成，正在等待编辑核验。", "正在核验编辑记录和页面交互。",
+         "文章已经通过验收。", "可在本页直接打开正文。")
+
+
+def record(root, stamp, step, detail="", ready=None):
+    day(stamp)
+    path = root/"data/progress.json"
+    cfg = load(root)
+    now = datetime.now(ZoneInfo(cfg["timezone"]))
+    state = read_json(path) if path.exists() else {}
+    if state.get("date") != stamp:
+        state = dict(date=stamp, events=[])
+    if step == -1:
+        state = dict(date=stamp, events=[])
+    if ready:
+        state.update(title=ready["title"], intro=ready["intro"])
+    if step <= 3:
+        state.pop("title",None)
+        state.pop("intro",None)
+    label = {-1:"等待开始", -2:"需要处理"}.get(step) or STEPS[step]
+    summary = detail or (HINTS[step] if step >= 0 else "")
+    if not state["events"] or step != state.get("step"):
+        state["events"].append(dict(at=now.strftime("%H:%M:%S"), label=label))
+    state.update(step=step, label=label, detail=summary, updated=now.isoformat(timespec="seconds"))
+    if step >= 0:
+        state.setdefault("started",int(time.time()))
+    if step in (-2,5):
+        state["ended"]=int(time.time())
+    else:
+        state.pop("ended",None)
+    site.write(path,site.dump(state))
+    template = (root/"shared/progress.html")
+    if not template.exists():
+        template = Path(__file__).resolve().parents[1]/"shared/progress.html"
+    plan = root/"data/automation.json"
+    schedule = read_json(plan) if plan.exists() else {}
+    timeline = "".join(f'<li><time>{escape(e["at"])}</time>{escape(e["label"])}</li>'
+                       for e in state["events"])
+    link = ""
+    if state.get("title"):
+        link = (f'<article><h2>{escape(state["title"])}</h2><p>{escape(state["intro"])}</p>'
+                f'<a class="read" href="../articles/{stamp}/index.html">读今天的文章 →</a></article>')
+    values = dict(date=stamp, zone=escape(cfg["timezone"]), status=escape(label), hint=escape(summary),
+                  start=schedule.get("start","—"), notify=schedule.get("notify","—"),
+                  timeline=timeline, article=link, state=str(step), count=str(max(step+1,0)),
+                  begin=str(state.get("started",0)), end=str(state.get("ended",0)),
+                  refresh='' if step==5 else '<meta http-equiv="refresh" content="8">')
+    html = re.sub(r"@@([a-z]+)@@",lambda m: values[m[1]],template.read_text(encoding="utf-8"))
+    site.write(root/"data/progress.html",html)
+
+
+@contextmanager
+def observe(root, stamp, stage):
+    stop = Event()
+    def watch():
+        folder = stage/"workspace"/stamp
+        seen = 0
+        while not stop.wait(2):
+            step = 2 if (folder/"preview/preview.json").is_file() else int((folder/"draft").is_dir())
+            if step > seen:
+                record(root,stamp,step)
+                seen = step
+    thread = Thread(target=watch,daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join()

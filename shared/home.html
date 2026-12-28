@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>见微 · 全部期刊</title>
+<style>
+*{box-sizing:border-box}
+body{--rust:#a33c1d;--ink:#282821;--soft:#696455;--line:#c8c3b3;--serif:"Songti SC","STSong",serif;margin:auto;width:min(1100px,90%);background:#f7f4ea;color:var(--ink);font:16px/1.7 "PingFang SC",sans-serif}
+a{color:inherit;text-decoration:none}
+header,.brand,.tools,footer,.meta,.end,nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{padding:22px 0;border-bottom:2px solid}
+.brand{font:bold 32px var(--serif);gap:10px}
+.brand svg{width:42px}
+.brand span,footer,.meta,small{font:14px/1.6 "PingFang SC",sans-serif;color:var(--soft)}
+.brand span{border-left:1px solid var(--line);padding-left:14px;margin-left:6px;letter-spacing:2px}
+button,select,input{font:inherit;font-size:15px;background:transparent;color:inherit;border:1px solid #aaa28e;border-radius:5px;padding:8px 14px;cursor:pointer}
+button{background:var(--ink);color:#fff;border-color:transparent}
+button:hover{background:var(--rust)}
+:focus-visible{outline:3px solid var(--rust);outline-offset:4px}
+.tools{margin:32px 0 22px}
+h1,h2{margin:0;font:bold clamp(23px,2.5vw,32px)/1.4 var(--serif);text-wrap:balance}
+small{margin-left:12px;white-space:nowrap}
+#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:38px}
+.issue{display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding-bottom:18px}
+.cover{aspect-ratio:2.12;overflow:hidden;background:#e8dfcc}
+.cover>*{display:block;width:100%;height:100%;object-fit:cover}
+.number{display:grid;place-items:center;font:italic 64px var(--serif);color:var(--rust)}
+.meta{margin:19px 0 10px;font-variant-numeric:tabular-nums}
+.meta b,.end strong,nav a,.issue:hover h2{color:var(--rust)}
+p{margin:10px 0 22px;color:#555346}
+.end{margin-top:auto;font-size:14px;color:var(--soft)}
+.end strong{white-space:nowrap}
+footer{margin:40px 0}
+[hidden]{display:none}
+@media(max-width:760px){
+#list{grid-template-columns:1fr;gap:32px}
+.brand span{display:none}
+header{padding:16px 0}
+.brand{font-size:26px}.brand svg{width:34px}
+nav{font-size:14px;gap:12px}
+button,select,input{padding:7px 10px;font-size:14px}
+.tools{margin:24px 0 16px}
+small{margin-left:6px}
+}
+.browse{display:flex;gap:10px;align-items:center}
+.browse input{width:clamp(175px,23vw,280px);min-width:0}
+.browse select{max-width:45%}
+#empty{text-align:center;padding:56px 12px}
+#empty p{color:var(--ink)}
+@media(max-width:680px){
+ .tools{align-items:stretch;flex-direction:column;gap:13px}
+ .browse input{flex:1;width:0}
+ .browse select,.browse input{font-size:16px}
+ .end{flex-wrap:wrap;gap:4px 12px}
+}
+</style></head><body>
+<header><a class="brand" href="index.html"><svg viewBox="0 0 48 48" fill="none" stroke="#a33c1d" stroke-width="2.6" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M5 16Q16 13 24 20T44 22M3 22Q15 19 23 26T44 28M5 28Q14 25 22 32T40 35M8 34Q15 32 23 39L30 44"/><circle fill="#a33c1d" cx="30" cy="12" r="3"/></svg>见微<span>__SUBTITLE__</span></a><nav><a id="today" href="__LATEST__">最新一期</a><button id="random">随机探索</button></nav></header>
+<main id="archive">
+<div class="tools"><h1>全部期刊<small aria-live="polite"></small></h1><div class="browse"><input id="search" type="search" aria-label="搜索期刊" placeholder="搜索标题、学科或期号"><select aria-label="按学科浏览"><option value="">全部学科</option></select></div></div>
+<div id="list">
+<!-- issues -->
+<!-- /issues -->
+</div>
+<div id="empty" hidden><p>没有找到匹配的期刊</p><button type="button" id="clear">查看全部</button></div>
+</main>
+<footer>见微 · __SUBTITLE__<a href="#">回到页首 ↑</a></footer>
+<script>
+const issues = [...document.querySelectorAll('.issue')]
+const filter = document.querySelector('select')
+const subjects = issue => JSON.parse(issue.dataset.subjects)
+for (const name of new Set(issues.flatMap(subjects))) filter.add(new Option(name, name))
+const search = document.querySelector('#search')
+const random = document.querySelector('#random')
+const today = document.querySelector('#today')
+const issueDate = new Intl.DateTimeFormat('sv-SE', {
+  timeZone:'__ZONE__',year:'numeric',month:'2-digit',day:'2-digit'
+})
+function refresh() {
+  const words = search.value.trim().toLowerCase().split(/\s+/)
+  for (const issue of issues) {
+    const text = issue.textContent.toLowerCase()
+    issue.hidden = (!!filter.value && !subjects(issue).includes(filter.value))
+      || !words.every(word => text.includes(word))
+  }
+  const count = issues.filter(issue => !issue.hidden).length
+  document.querySelector('small').textContent = '共 ' + count + ' 期'
+  document.querySelector('#empty').hidden = count !== 0
+  random.disabled = !count
+  today.textContent = issues[0].querySelector('time').textContent === issueDate.format(new Date())
+    ? '今日专题' : '最新一期'
+}
+document.querySelector('#clear').onclick = () => {
+  search.value = filter.value = ''
+  refresh()
+  search.focus()
+}
+search.oninput = filter.onchange = refresh
+window.addEventListener('pageshow', refresh)
+window.addEventListener('focus', refresh)
+refresh()
+random.onclick = () => {
+  const visible = issues.filter(issue => !issue.hidden)
+  if (visible.length) visible[Math.floor(Math.random() * visible.length)].click()
+}
+</script></body></html>

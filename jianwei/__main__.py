@@ -1,0 +1,77 @@
+"""Project CLI. Run from the project root with python3 -m jianwei."""
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from .editions import collection
+from .settings import wizard
+from .site import accept, new, preview, render, today, verify
+
+
+def main():
+    root = Path(__file__).resolve().parents[1]
+    parser = argparse.ArgumentParser(prog="python3 -m jianwei", description="见微 · 本地期刊")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for command, info in [("tick","按日程检查并执行到期任务"), ("status","查看自动化状态"),
+                          ("test-notify","发一条本机测试通知"), ("doctor","只检查本机自动写作环境")]:
+        commands.add_parser(command,help=info)
+    commands.add_parser("setup", help="引导式本机设置")
+    commands.add_parser("date", help="按本机设置显示出刊日期")
+    for name, label in (("check", "只读核对源码、验收记录、网页和首页"),
+                        ("today", "只读检查配置时区今日入口"),
+                        ("build", "从已验收源码构建离线站点"),
+                        ("new", "创建新稿目录和期刊信息空表"),
+                        ("preview", "隔离预览新稿"), ("accept", "检查并归档今天的新稿")):
+        cmd = commands.add_parser(name, help=label)
+        if name in ("new", "preview", "accept"):
+            cmd.add_argument("date", nargs="?", help="YYYY-MM-DD，默认配置时区今天")
+    args = parser.parse_args()
+    from . import automatic
+    if args.command == "status":
+        return automatic.status(root)
+    if args.command == "tick":
+        return automatic.tick(root)
+    if args.command == "test-notify":
+        return automatic.desktop("见微 · 通知测试","已连接本机通知工具，无需生成文章。")
+    if args.command == "doctor":
+        automatic.preflight(root)
+        print("Codex 登录、浏览器和系统通知工具检查通过，未调用模型。")
+        return automatic.status(root)
+    if args.command == "setup":
+        if not wizard(root):
+            sys.exit(1)
+        return
+    if args.command == "date":
+        return print(today())
+    if hasattr(args, "date") and not args.date:
+        args.date = today()
+    if args.command == "new":
+        print(new(root, args.date))
+    elif args.command == "preview":
+        print(preview(root, args.date) / "index.html")
+    elif args.command in ("today", "accept"):
+        status = verify(root, today()) if args.command == "today" else accept(root, args.date)
+        print(json.dumps(status, indent=2, ensure_ascii=False))
+    else:
+        if args.command == "build":
+            if not (root / "content").exists() and not (root / "data/catalog.json").exists():
+                sample = root / "examples/duck"
+                if sample.is_dir() and not (root / "content").is_symlink():
+                    shutil.copytree(sample, root / "content/2025-01-01")
+            render(root, root, collection(root))
+        editions = verify(root)
+        print(f"通过 · {len(editions)} 期 · 最新 {editions[-1].item['date']} · {root / 'index.html'}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (EOFError, KeyboardInterrupt):
+        print("已中断")
+        sys.exit(130)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        print(f"见微检查未通过：{error}", file=sys.stderr)
+        sys.exit(1)

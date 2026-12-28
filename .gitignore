@@ -1,0 +1,34 @@
+# Local builds contain per-device feedback credentials.
+/articles/
+/index.html
+/data/
+/workspace/
+/learner-profile.md
+# Keep local credentials out of new source folders as well.
+.feedback-keys/
+.ssh/
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+credentials.json
+secrets.json
+.env
+.env.*
+*.log
+.DS_Store
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+.cache/
+coverage/
+test-results/
+playwright-report/
+/shared/covers/
+/dist/
