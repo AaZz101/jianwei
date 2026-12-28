@@ -18,6 +18,18 @@ def main():
     for command, info in [("tick","按日程检查并执行到期任务"), ("status","查看自动化状态"),
                           ("test-notify","发一条本机测试通知"), ("doctor","只检查本机自动写作环境")]:
         commands.add_parser(command,help=info)
+    for command,info in [("produce","应用日更全流程，可能使用写作及试读额度"),
+                         ("dispatch","核验当期并登记一次应用交付或待补推"),
+                         ("app-resume","仅继续应用当天已保存的试读或验收"),
+                         ("audit","查看本机每日执行档案")]:
+        sub = commands.add_parser(command,help=info)
+        if command=="audit":
+            sub.add_argument("date",nargs="?")
+    study = commands.add_parser("study",help="登记选材，载入完整示范及参考")
+    study.add_argument("skill")
+    study.add_argument("--candidate",action="append",required=True)
+    study.add_argument("--reason",required=True)
+    study.add_argument("--date")
     commands.add_parser("resume", help="仅恢复本机当天自动草稿，不再写作或通知，可能使用剩余独立试读额度")
     commands.add_parser("mobile", help="导出最新一期手机离线阅读页")
     commands.add_parser("updates", help="联网查询 GitHub 正式版，不自动安装")
@@ -43,6 +55,26 @@ def main():
             cmd.add_argument("date", nargs="?", help="YYYY-MM-DD，默认配置时区今天")
     args = parser.parse_args()
     from . import automatic
+    if args.command in ("produce","dispatch","app-resume"):
+        from . import daily
+        result = daily.dispatch(root) if args.command=="dispatch" else daily.produce(root,resume=args.command=="app-resume")
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        if result["status"]=="failed" or result.get("delivery") in ("uncertain","failed"):
+            sys.exit(1)
+        return
+    if args.command=="study":
+        from . import audit
+        materials = audit.study(root,args.date or today(),args.skill,args.candidate,args.reason)
+        for key,value in materials.items():
+            print(key,value,sep="\n")
+        return
+    if args.command=="audit":
+        from . import audit, site
+        work = site.work_dir(root,args.date or today())
+        data = audit.local_json(work/"execution.json")
+        for e in data["events"]:
+            print(e["at"],e["detail"])
+        return print(work/"执行档案.html")
     if args.command == "resume":
         return automatic.resume(root)
     if args.command in ("desktop","mobile","updates"):

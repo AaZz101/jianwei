@@ -186,7 +186,7 @@ def reading_summary(base, items):
                 note="近 30 期按期号统计，每期只取最后一次有效读感。跨期重复才考虑调整写法，不推断学科偏好或掌握程度。")
 
 
-def editorial_records(base, catalog):
+def editorial_records(base, catalog, *, quizzes_allowed=True):
     """Carry only validated topic, reading and quiz fields into the writer."""
     for issue, record in latest_records(set(catalog), base).items():
         if record["tags"]:
@@ -197,6 +197,8 @@ def editorial_records(base, catalog):
     for issue, record in latest_records(set(catalog), base, reading=True).items():
         if record["rating"]:
             yield f"jianwei-reading-{issue}.json", dict(record, schema="jianwei-reading-v1")
+    if not quizzes_allowed:
+        return
     quizzes = {}
     for path in sorted(folder.glob("*.json")):
         try:

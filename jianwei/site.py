@@ -3,7 +3,7 @@ import json
 from html import escape
 import re
 from datetime import date, datetime
-from . import style, curation
+from . import style, curation, audit
 from zoneinfo import ZoneInfo
 import os
 import shutil
@@ -200,6 +200,12 @@ def brief(root):
         if actions:
             signals.append(dict(id=item["id"], principle=item.get("principle") or item.get("echo") or item["intro"], actions=actions))
     reading = feedback.reading_summary(root,items) if allowed else []
+    # Bring the text back alongside the feedback, even outside the latest three.
+    from .critic import excerpt
+    referenced = {r["id"] for r in (reading or {}).get("evidence",[])}
+    referenced.update(r["id"] for r in signals[-30:])
+    passages = {e.item["id"]:row for e in editions if e.item["id"] in referenced
+                and (row:=excerpt(e))}
     current = date.fromisoformat(local_day(root))
     guide = root/"content/reading-guide.json"
     extras = read_json(guide) if guide.exists() else {}
@@ -211,7 +217,7 @@ def brief(root):
                 depth=style.depth_hint(cfg,reading),
                 weekly=dict(last=notes[-1] if notes else None, available=recent,
                             consider=bool(recent) and (days is None or days >= 7)),
-                signals=signals, writing=style.summary(root,editions,cfg),
+                signals=signals, feedback_passages=passages, writing=style.summary(root,editions,cfg),
                 reading=reading, curation=curation.plan(items,extras,reading,signals),
                 recent=[{k:x[k] for k in ("id","title","question","principle","echo","subjects") if k in x}
                         for x in items[-3:]])
@@ -248,6 +254,7 @@ def review(root, stamp):
     quote = report.get("quote")
     require(isinstance(quote, str) and len("".join(quote.split())) >= 6 and
             "".join(quote.split()) in text, "请引用本期主文中至少六个字的关键原句")
+    audit.validate(root,stamp,draft,report)
     return draft.digest
 
 
@@ -303,11 +310,30 @@ def accept(root, stamp, *, editorial=False):
             proof.get("sha256") == draft.digest and strings(proof.get("checks")) and proof["checks"],
             "请先完成来源、阅读及适用的交互验收，并核对 checks.json 与本次预览")
     from .critic import require_pass
-    require_pass(root,stamp)
+    opinion = require_pass(root,stamp)
     require(review(root, stamp) == draft.digest, "评审与验收稿不一致")
+    require(all(audit.substantive(x,6) for x in proof["checks"]) and
+            len(set(proof["checks"]))>=3,"checks 请写三条不同的实际核验结果，各至少六字")
+    report = read_json(work/"quality.json")
+    sources = audit.validate(root,stamp,draft,report,fetch=True)
+    audit.record_review(root,stamp,work,draft,report,sources)
+    if load(root)["critic"]:
+        results = [audit.local_json(p) for p in sorted((work/"critics").glob("[12].json"))]
+        require(opinion,"未取得当前版本的独立意见")
+        audit.event(root,stamp,"critic","独立试读通过，已核对三视角引文和逐期比较。",
+                    attempts=len(results),sha256=draft.digest,result=opinion)
+    else:
+        audit.event(root,stamp,"critic_off","本机关闭了独立试读，未调用。")
     base = preview(root, stamp)
     require(read_json(base / "preview.json")["sha256"] == draft.digest, "预览与验收版本不同")
-    subprocess.run(["node", "tests/browser.cjs", str(base), "--latest"], cwd=root, check=True, stderr=subprocess.PIPE, timeout=300)
+    try:
+        subprocess.run(["node","tests/browser.cjs",str(base),"--latest"],cwd=root,check=True,
+                       stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=300)
+    except (OSError,subprocess.SubprocessError):
+        audit.event(root,stamp,"browser_error","浏览器验收未完成，保留草稿。")
+        raise
+    audit.event(root,stamp,"browser","浏览器已实际验收首页、当期布局、离线阅读和适用交互。",
+                sha256=draft.digest,format=draft.item.get("format","legacy"),checks=proof["checks"])
     if editorial:
         proof = dict(verified=True, sha256=draft.digest, checks=proof["checks"] +
                      ["主程序实测预览首页、当期移动与桌面布局、离线阅读和来源入口。" if draft.item.get("format")=="reading"
@@ -327,4 +353,6 @@ def accept(root, stamp, *, editorial=False):
         require(not target.exists(), "已有同日稿件")
         candidate.rename(target)
     render(root, root, collection(root))
-    return verify(root, stamp)
+    ready = verify(root, stamp)
+    audit.event(root,stamp,"archived","归档后复核通过，今日入口就绪。",sha256=draft.digest,article=ready["path"])
+    return ready

@@ -61,7 +61,9 @@ def status(root):
     monitor = root/"data/progress.json"
     info = read_json(monitor) if monitor.is_file() and monitor.resolve()==monitor else {}
     cfg = settings.load(root)
-    return dict(plan=plan, timezone=cfg["timezone"],provider=cfg["provider"],
+    stamp = settings.local_day(root)
+    record = site.work_dir(root,stamp)/"执行档案.html"
+    return dict(plan=plan,audit=record.is_file() and record.resolve()==record, timezone=cfg["timezone"],provider=cfg["provider"],
                 app=scheduler.existing_app(root), active=plan["mode"]=="desktop" and scheduler.active(root),
                 native=sys.platform=="darwin" or sys.platform.startswith("linux"),
                 progress=" · ".join(str(info[k]) for k in ("date","label","detail") if k in info),
@@ -91,7 +93,15 @@ def perform(http, payload):
         return f"已导出 {path.relative_to(root)}，可以把这个文件传到手机。"
     if action=="updates":
         return updates(root)
+    if action=="audit":
+        open_page(site.work_dir(root,settings.local_day(root))/"执行档案.html")
+        return "已打开当天的私有执行档案。"
     if action=="resume":
+        if automatic.plan(root)["mode"]=="app" or scheduler.existing_app(root):
+            from . import daily
+            result = daily.produce(root,resume=True)
+            require(result["status"]=="ready",result["detail"])
+            return result["detail"]
         automatic.resume(root)
         return "恢复结束，请查看制作进度。"
     if action=="progress":
@@ -154,7 +164,7 @@ class Handler(preferences.Handler):
             require(0<size<=4096,"长度无效")
             payload = json.loads(self.rfile.read(size))
             require(isinstance(payload,dict) and payload.get("action") in
-                    ("read","preferences","repair","schedule","resume","progress","updates","mobile","doctor","relay"),"未知操作")
+                    ("read","preferences","repair","schedule","resume","progress","audit","updates","mobile","doctor","relay"),"未知操作")
         except (ValueError,RecursionError):
             return self.reply(400,{})
         with h.guard:

@@ -58,6 +58,8 @@ def record(root, stamp, step, detail="", ready=None):
     if state.get("title"):
         link = (f'<article><h2>{escape(state["title"])}</h2><p>{escape(state["intro"])}</p>'
                 f'<a class="read" href="../articles/{stamp}/index.html">读今天的文章 →</a></article>')
+    if (site.work_dir(root,stamp)/"执行档案.html").is_file():
+        link += f'<p><a href="../workspace/{stamp}/执行档案.html">查看当天执行档案 →</a></p>'
     hint = escape(summary).replace("python3 -m jianwei resume","<code>python3 -m jianwei resume</code>")
     values = dict(date=stamp, zone=escape(cfg["timezone"]), status=escape(label), hint=hint,
                   start=escape(schedule.get("start","—")), notify=escape(schedule.get("notify","—")),

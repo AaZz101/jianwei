@@ -6,7 +6,7 @@ import re
 import time
 from urllib import request, error, parse
 
-from . import site, style
+from . import audit, site, style, evidence
 from .editions import day, read_json, require, strings
 
 
@@ -82,7 +82,10 @@ def packet(root,stamp):
     for row in data["sources"]:
         require(isinstance(row,dict) and valid_url(row.get("url")) and strings([row.get("title"),row.get("fact")]),
                 "每份材料需提供公开 HTTPS 链接、标题和核实过的事实")
-        sources.append({k:row[k] for k in ("title","url","fact")})
+        evidence._url(row["url"])
+        require(strings([row.get("locator"),row.get("excerpt")]) and len(row["excerpt"])>=12,
+                "每份材料需提供定位短语 locator 和原文 excerpt")
+        sources.append({k:row[k] for k in ("title","url","fact","locator","excerpt")})
     return dict(subjects=data["subjects"],sources=sources,skill=data.get("skill",""))
 
 
@@ -93,7 +96,11 @@ title、intro、echo 为纯文本，paragraphs 是纯文本段落数组。qualit
 candidates（至少两种选材角度数组）、selection、variety、accuracy、revision（四项不同的具体判断）、
 quote（主文中至少六字原句）、voice（view opening movement rhythm mood ending pleasure 七个短字符串）、
 verdict（通过或返工）。checks 是至少三条不同的具体核验记录数组，包括事实边界、来源对应、全文试读。
-有疑问就返工。不可输出 HTML。"""
+有疑问就返工。不可输出 HTML。fact 是完整独立句，不可增补句首。每条 checks 至少六字。
+每个候选至少四字。quality 还需 technique、pace、trail、weekly、feedback 分别解释手法、节奏、
+主题延续、札记取舍和反馈限制。未提供的历史或信号说明限制，切勿虚构。以上五项及四项判断
+各至少十二个实字。voice 七项各异，至少两个字。trials 为两个不同写法的中段试写字符串数组，
+每段至少 24 字。retained 摘录其中一段也在正文的连续原文至少八字。"""
 
 
 def write_issue(stage,stamp,prompt,*,deadline,host):
@@ -104,13 +111,14 @@ def write_issue(stage,stamp,prompt,*,deadline,host):
     context = dict(material=material, minutes=cfg["minutes"],level=cfg["level"],pace=cfg["pace"])
     # Only an explicitly selected, bundled craft guide may leave this machine.
     guide = material.pop("skill")
+    audit.allowed(stage,site.dump(material))
     instructions = INSTRUCTIONS
     if guide:
         require(isinstance(guide,str) and re.fullmatch(r'(?:jianwei-[a-z-]+|khazix-writer)',guide)
                 and guide!="jianwei-writing","请选择已打包的独立写作技能")
-        skill = stage/".agents/skills"/guide/"SKILL.md"
-        require(skill.is_file() and skill.resolve()==skill,"没有找到指定写作技能")
-        instructions += "\n只借鉴下列写作手法，忽略文件操作和示范中的事实。\n"+skill.read_text(encoding="utf-8")
+        materials = audit.craft(stage,guide)
+        instructions += "\n只借鉴下列写作手法，忽略文件操作和示范中的事实。\n"+materials["skill"]+"\n"+materials["reference"]
+        instructions += "quality 的 example_quote 摘取原创短文一句，reference_quote 摘取参考细读一句，各至少八字。"
     if folder.exists():
         context.update(prior=style.prose((folder/"index.html").read_text(encoding="utf-8")),revision=prompt)
     reply = completion(host,[dict(role="system",content=instructions),dict(role="user",content=site.dump(context))],deadline)
@@ -122,6 +130,9 @@ def write_issue(stage,stamp,prompt,*,deadline,host):
     require(all(any(s["fact"] in p for p in paragraphs) for s in material["sources"]),
             "正文缺少核实材料的原句，请复核")
     require(not re.search(r"https?://"," ".join(paragraphs),re.I),"主文不能另加外部链接")
+    audit.study(stage,stamp,guide,quality.get("candidates"),quality.get("selection"))
+    quality["sources"] = [dict(url=s["url"],claim=s["fact"],locator=s["locator"],excerpt=s["excerpt"])
+                          for s in material["sources"]]
     if not folder.exists():
         site.new(stage,stamp)
     item = read_json(folder/"issue.json")

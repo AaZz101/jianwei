@@ -1,5 +1,6 @@
 """Exercise the reading-first workflow without real model calls or user history."""
 from datetime import date, timedelta
+import json
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -10,11 +11,20 @@ from jianwei import automatic, critic, site, style
 from jianwei.editions import Edition, read_edition, read_json
 from jianwei.settings import DEFAULTS
 from shared import feedback
-from fixture import FIRST, SECOND, make_issue, quality
+from fixture import CHECKS, FIRST, SECOND, make_issue, quality
 
 PROJECT = Path(__file__).resolve().parents[1]
-PASS = dict(verdict="通过",keep="一支铅笔的山洞",friction="无明显障碍，语气自然",suggestion="保留原样")
-REVISE = dict(PASS,verdict="返工",friction="图记挤在结尾",suggestion="把图记收到图边")
+PASS = dict(verdict="通过",
+            reader=dict(quote="旁边的铅笔有了个山洞",reason="熟悉的文具成了住客，愿意跟着它进去看看。"),
+            editor=dict(quote="背面恰好有一道凹槽",reason="指尖从棱移到槽，翻面前已知道背面是什么样。"),
+            curator=dict(quote="谷底也就有了水",reason="落墨让纸页和山谷连在一处，停在这里有余味。"),
+            comparisons=[dict(id="001",previous="我只记得它们要去看鸭子",current="食指从这头划到那头",
+                              judgment="上篇让人开口替自己争辩，这篇只跟着手指走，转折更轻。")],
+            keep="「旁边的铅笔有了个山洞」把折痕变成了可以钻进去的空间。",
+            friction="「食指从这头划到那头」交代方向，翻面一段没有阅读障碍。",
+            suggestion="保留「谷底也就有了水」收笔，不另加一段比喻的说明。")
+REVISE = dict(PASS,verdict="返工",friction="「还是刚才那个角度」离上文太远，容易失去参照。",
+              suggestion="在「还是刚才那个角度」前补一句交代纸张开合，保留指尖的动作。")
 
 
 class Magazine(unittest.TestCase):
@@ -66,6 +76,24 @@ class Magazine(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"只阅读"):
             site.review(self.root,SECOND)
 
+    def test_planning_evidence_binds_the_draft_and_guide(self):
+        from jianwei import audit
+        self.prepare()
+        q=read_json(self.work/"quality.json")
+        for change in (dict(trials=[q["trials"][0]]*2),dict(retained="定稿里找不到的这句话"),
+                       dict(reference_quote="没有在作品细读里出现的引文"),dict(feedback="待补"),
+                       dict(example_quote="并不存在的示范原文"),dict(previous_quote="并不存在的旧稿原文"),
+                       dict(selection="与原本选择完全不同的另一个选择理由"),dict(sources=[])):
+            site.write(self.work/"quality.json",site.dump(dict(q,**change)))
+            with self.assertRaises(ValueError):
+                site.review(self.root,SECOND)
+        site.write(self.work/"quality.json",site.dump(q))
+        site.write(self.root/"data/editor-preferences.md","排除折纸相关选题。")
+        with self.assertRaises(ValueError):
+            site.review(self.root,SECOND)
+        with self.assertRaisesRegex(ValueError,"排除"):
+            audit.study(self.root,SECOND,"jianwei-albers",q["candidates"],q["selection"])
+
     def test_signal_privacy_windows_and_pace(self):
         issue = site.collection(self.root)[0]
         rows = [Edition(dict(issue.item,date=(date(2025,1,1)+timedelta(days=i)).isoformat(),
@@ -101,6 +129,12 @@ class Magazine(unittest.TestCase):
             for forbidden in ("参照档案","hidden()","笔记","作答","题解","扶纸的手","__ACCESS__"):
                 self.assertNotIn(forbidden,text)
             self.assertIn("山顶落一滴墨",text)
+            packet = json.loads(text.splitlines()[-1])
+            self.assertEqual([row["id"] for row in packet["recent"]],["001"])
+            self.assertIn("我只记得它们要去看鸭子",packet["recent"][0]["middle"])
+            self.assertIn("背面恰好有一道凹槽",packet["middle"])
+            schema=read_json(Path(args[args.index("--output-schema")+1]))
+            self.assertEqual(set(schema["required"]),set(PASS))
             out=Path(args[args.index("--output-last-message")+1])
             out.write_text(site.dump(PASS))
             return subprocess.CompletedProcess(args,0)
@@ -115,6 +149,7 @@ class Magazine(unittest.TestCase):
             self.assertIsNone(critic.inspect(self.root,SECOND,invoke_reader=True))
             reader.assert_not_called()
             self.configure(critic=True)
+            quality(self.work,read_json(self.work/"quality.json")["sha256"])
             self.assertEqual(critic.inspect(self.root,SECOND,invoke_reader=True),REVISE)
             self.assertEqual(critic.inspect(self.root,SECOND,invoke_reader=True),REVISE)
             self.assertEqual(reader.call_count,1)
@@ -142,9 +177,34 @@ class Magazine(unittest.TestCase):
             self.assertEqual(reader.call_count,2)
         self.assertFalse((self.root/"content"/SECOND).exists())
 
-    def test_concurrent_or_failed_reader_does_not_release(self):
-        self.prepare()
+    def test_reader_does_not_reuse_legacy_or_unsubstantiated_result(self):
         self.configure(critic=True)
+        self.prepare()
+        store = self.work/"critics"
+        digest=read_json(self.work/"quality.json")["sha256"]
+        old=dict(sha256=digest,result={k:PASS[k] for k in ("verdict","keep","friction","suggestion")})
+        site.write(store/"1.json",site.dump(old))
+        with patch.object(critic,"invoke",return_value=PASS) as reader:
+            with self.assertRaisesRegex(ValueError,"缺少"):
+                critic.require_pass(self.root,SECOND)
+            self.assertEqual(critic.inspect(self.root,SECOND,invoke_reader=True),PASS)
+            reader.assert_called_once()
+            self.assertEqual(read_json(store/"1.json"),old)
+            record=read_json(store/"2.json")
+            self.assertEqual(record["version"],critic.VERSION)
+            self.assertEqual(record["compared"],["001"])
+            self.assertEqual(record["sha256"],digest)
+            critic.require_pass(self.root,SECOND)
+            site.write(store/"2.json",site.dump(dict(record,result=dict(PASS,comparisons=[]))))
+            with self.assertRaisesRegex(ValueError,"跨期"):
+                critic.require_pass(self.root,SECOND)
+            site.write(store/"2.json",site.dump(dict(record,context_sha256="stale")))
+            with self.assertRaisesRegex(ValueError,"两次"):
+                critic.require_pass(self.root,SECOND)
+
+    def test_concurrent_or_failed_reader_does_not_release(self):
+        self.configure(critic=True)
+        self.prepare()
         def unavailable(*args):
             with self.assertRaisesRegex(ValueError,"正在进行"):
                 critic.inspect(self.root,SECOND,invoke_reader=True)
@@ -180,7 +240,7 @@ class Magazine(unittest.TestCase):
             item = read_edition(work/"draft",SECOND,draft=True)
             quality(work,item.digest)
             site.write(work/"editorial.json",site.dump(dict(scope="editorial",sha256=item.digest,
-                       verified=True,checks=["纸上观察","段落校对","核对图注"])))
+                       verified=True,checks=CHECKS)))
             return subprocess.CompletedProcess(args,0)
         with patch.object(automatic,"local_day",return_value=SECOND), patch.object(site,"today",return_value=SECOND), \
                 patch.object(automatic,"codex_path",return_value="codex"), patch("subprocess.check_output",return_value="--web-search"), \
@@ -261,3 +321,46 @@ class EditorialReading(unittest.TestCase):
                     critic.invoke(None,article)
                 for command in (help_cmd,run):
                     self.assertNotIn("JIANWEI_API_KEY",command.call_args.kwargs["env"])
+
+    def test_comparisons_only_see_recent_clean_public_passages(self):
+        with TemporaryDirectory() as folder:
+            base=Path(folder).resolve()
+            archive=base/"content"
+            for day in range(1,6):
+                (archive/f"2025-01-{day:02}").mkdir(parents=True)
+            email = "private" + "@" + "example.org"
+            phone = "138" + "0" * 8
+            def prior(path,stamp):
+                self.assertNotIn(stamp[-2:],("01","05"))
+                html=("<main><p>开场。"+("起"*350)+"</p><aside>旧刊附录</aside>"
+                      f"<p>{email}</p><p>中间的鲤鱼跳了起来。</p>"
+                      f"<p>手机号{phone}在这里</p><p>"+("落"*350)+"散场。</p></main>")
+                return Edition(dict(id="0"+stamp[-2:],intro="不要读元数据"),html,None)
+            draft=Edition(dict(title="今天",date="2025-01-05"),"<main>一行新的文字。</main>",None)
+            with patch.object(critic,"read_edition",side_effect=prior):
+                packet=critic.review_input(base,draft)
+            self.assertEqual([r["id"] for r in packet["recent"]],["002","003","004"])
+            for row in packet["recent"]:
+                self.assertIn("中间的鲤鱼",row["middle"])
+                self.assertLessEqual(sum(len(row[k]) for k in ("opening","middle","closing")),500)
+            for hidden in ("旧刊附录",email,phone,"不要读元数据"):
+                self.assertNotIn(hidden,str(packet))
+
+    def test_reviews_reject_unfounded_judgments_and_placeholders(self):
+        article=(PROJECT/"examples/essay/index.html").read_text(encoding="utf-8")
+        packet=critic.review_input(None,Edition(dict(title="纸"),article,None))
+        solo=dict(PASS,comparisons=[])
+        self.assertEqual(critic.validate(solo,packet),solo)
+        packet.update(recent=[dict(id="001",middle="我只记得它们要去看鸭子。")])
+        self.assertEqual(critic.validate(PASS,packet),PASS)
+        match=PASS["comparisons"][0]
+        for bad in (dict(reader=None),dict(curator=PASS["reader"]),
+                    dict(verdict="返工",suggestion="「谷底也就有了水」无需修改，可以维持原样。"),
+                    dict(editor=dict(PASS["editor"],quote="完全没有这句话")),
+                    dict(curator=dict(PASS["curator"],reason="待补待补待补待补")),
+                    dict(comparisons=[]),dict(comparisons=[dict(match,id="009")]),
+                    dict(comparisons=[dict(match,previous="这个句子并未出现")]),
+                    dict(comparisons=[dict(match,current="并非本期的正文")]),
+                    dict(keep="   "),dict(friction="没有问题"),dict(suggestion="「谷底也就有了水」同上")):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                critic.validate(dict(PASS,**bad),packet)

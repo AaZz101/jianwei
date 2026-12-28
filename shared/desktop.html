@@ -23,7 +23,7 @@ form{margin:14px 0}a{color:#88361c}footer{margin-top:20px;font-size:14px}
 <p id="intro"></p>
 <nav><button data-action="preferences">设置阅读偏好</button><button data-action="mobile">导出手机阅读文件</button><button data-action="relay">连接本机反馈</button></nav></section>
 <section><h2>每日出刊</h2><p id="plan"></p><p id="progress"></p>
-<nav><button data-action="progress">查看制作进度</button><button data-action="resume">继续验收草稿</button><button id="refresh">刷新状态</button></nav>
+<nav><button data-action="progress">查看制作进度</button><button data-action="audit">今日执行档案</button><button data-action="resume">继续验收草稿</button><button id="refresh">刷新状态</button></nav>
 </section>
 <details id="guide"><summary>设置自动写作</summary>
 <p>1　确认写作环境。只读文章可以跳过。缺少 Node.js 时请先<a href="https://nodejs.org/" target="_blank" rel="noreferrer">安装 Node.js 22+</a>。</p>
@@ -39,14 +39,14 @@ form{margin:14px 0}a{color:#88361c}footer{margin-top:20px;font-size:14px}
 <script>
 const $=id=>document.getElementById(id), headers={'X-Jianwei-Session':location.hash.slice(1),'Content-Type':'application/json'}
 let previous, active=false
-const notices={updates:'连接 GitHub 查询最新正式版？只查询版本，不会安装。',repair:'允许在项目中安装 Playwright，必要时下载 Chromium？',relay:'允许本机文章在此窗口有效期内将反馈写入本机项目？写作时是否参考由阅读偏好决定。',resume:'仅继续当天自动草稿的验收。未完成的独立试读可能使用剩余额度。继续吗？'}
+const notices={updates:'连接 GitHub 查询最新正式版？只查询版本，不会安装。',repair:'允许在项目中安装 Playwright，必要时下载 Chromium？',relay:'允许本机文章在此窗口有效期内将反馈写入本机项目？写作时是否参考由阅读偏好决定。',resume:'仅继续当天自动草稿的验收。未完成的独立试读可能使用剩余额度。已登记待补推时，验收通过后会发系统通知。继续吗？'}
 const names={manual:'手动阅读',desktop:'本机定时',app:'Codex 应用'}
 function note(value,error=false){$('note').textContent=value;$('note').classList.toggle('error',error)}
 function busy(state){active=state;document.querySelectorAll('button').forEach(b=>b.disabled=state)}
 function explain(){
  const m=$('mode').value
  $('change').textContent= (previous.mode==='desktop'&&m!=='desktop'?'将停用本项目已有系统定时器。':'')+
- (m==='app'?'会生成指令，需粘贴到 Codex 并确认。':m==='manual'?'不安排本机自动写作。':'将注册或更新本项目的系统定时器，首次可能安装 Codex 和浏览器。已过制作时间时会立即补做今天的文章，可能消耗模型额度。')+' 应用内已有任务请在应用内管理。'
+ (m==='app'?'检查模型登录和浏览器后生成指令，需粘贴到 Codex 并确认。':m==='manual'?'不安排本机自动写作。':'将注册或更新本项目的系统定时器，首次可能安装 Codex 和浏览器。已过制作时间时会立即补做今天的文章，可能消耗模型额度。')+' 应用内已有任务请在应用内管理。'
 }
 async function refresh(full=true){
  try{
@@ -57,12 +57,13 @@ async function refresh(full=true){
  const s=data.info
  $('version').textContent='本机书桌 · v'+s.version
  $('intro').textContent=s.built?'阅读用本机浏览器打开。手机文件可通过隔空投送或文件传输发送。':'第一次打开期刊会建立书架，收录一篇示例。无需登录。'
- $('plan').textContent=names[s.plan.mode]+' · '+s.timezone+(s.plan.mode==='manual'?'':' · '+s.plan.start+' 制作 / '+s.plan.notify+' 通知')+(s.plan.mode==='desktop'?(s.active?' · 已运行':' · 定时器未运行'):'')+' · 检测到 '+s.app+' 条应用任务'
+ $('plan').textContent=(s.app?'Codex 应用':names[s.plan.mode])+' · '+s.timezone+(s.app?' · 以应用日程为准':s.plan.mode==='manual'?'':' · '+s.plan.start+' 制作 / '+s.plan.notify+' 通知')+(s.plan.mode==='desktop'?(s.active?' · 已运行':' · 定时器未运行'):'')+' · 检测到 '+s.app+' 条应用任务'
  $('progress').textContent=s.progress||'暂无本机制作记录。'
  $('tools').textContent=[s.node?'Node.js 可用':'缺少 Node.js 22+ 或 npm',s.provider==='compatible'?'兼容服务':s.codex?'已找到 Codex':'未发现 Codex',s.browser?'已找到 Playwright':'待安装 Playwright'].join(' · ')
  document.querySelector('[value=desktop]').disabled=!s.native
  document.querySelector('[data-action=doctor]').hidden=!s.native
- document.querySelector('[data-action=resume]').hidden=s.plan.mode!=='desktop'
+ document.querySelector('[data-action=resume]').hidden=s.plan.mode==='manual'&&!s.app
+ document.querySelector('[data-action=audit]').hidden=!s.audit
  document.querySelector('[data-action=progress]').hidden=!s.progress
  document.querySelector('[data-action=mobile]').hidden=!s.built
  if(!previous&&!s.built)$('guide').open=true

@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from fixture import FIRST, SECOND, make_issue
+from fixture import CHECKS, FIRST, SECOND, make_issue
 from jianwei import desktop, settings, site, provider, automatic, curation
 from shared import feedback
 
@@ -63,6 +63,7 @@ class DesktopTests(unittest.TestCase):
         summary = site.brief(root)
         self.assertEqual(summary["curation"]["feedback"][0]["reasons"],{"例子贴切":["001"]})
         self.assertFalse(summary["preferences"]["history"])
+        self.assertIn("middle",summary["feedback_passages"]["001"])
         rows = [dict(id=n,polarity=sign,reasons=[reason]) for n,sign,reason in
                 (("001","positive","开头抓人"),("002","negative","开头没吸引我"))]
         self.assertIn("相反",curation.plan([],{},dict(evidence=rows),[])["feedback"][0]["guidance"])
@@ -103,9 +104,14 @@ class DesktopTests(unittest.TestCase):
             def do_POST(self):
                 sent.append(self.rfile.read(int(self.headers["Content-Length"])).decode())
                 result = dict(title="纸的背面",intro="翻一张纸",echo="一只手",paragraphs=[fact,"<script>纸</script>"],
-                    quality=dict(candidates=["折纸","背面"],selection="从折纸开始",variety="前文是实验",
-                                 accuracy="只核实折纸",revision="删去练习",verdict="通过",quote=fact,
-                                 voice={k:"翻纸" for k in site.style.FACETS}),checks=["核对原句","出处一致","已试读"])
+                    quality=dict(candidates=["折纸山谷","背面的折痕"],selection="从折纸开始能直接观察折痕方向",variety="前文是实验这次改看静物",
+                                 technique="抓住折痕而不补写其他故事",pace="只写一个动作便能看清变化",
+                                 trail="无旧稿无法判断两篇之间的关联",weekly="无周刊材料因而暂不撰写札记",
+                                 feedback="没有收到读者的反馈信息",
+                                 trials=[fact+"指尖摸到一条棱，忽然变成了一道小河。",
+                                         "纸页上没有字，也没有墨，翻着翻着却从山顶一直走到了谷底。"],retained=fact,
+                                 accuracy="只核实折纸正反两面性质",revision="删去练习只留下纸页上的折痕",verdict="通过",quote=fact,
+                                 voice={k:"翻纸"+k for k in site.style.FACETS}),checks=CHECKS)
                 value = site.dump(dict(choices=[dict(message=dict(content=site.dump(result)))])).encode()
                 self.send_response(200)
                 self.end_headers()
@@ -113,8 +119,8 @@ class DesktopTests(unittest.TestCase):
         with HTTPServer(("127.0.0.1",0),Author) as http:
             cfg = dict(endpoint=f"http://127.0.0.1:{http.server_port}/chat",model="mock")
             site.write(root/"data/writer.json",site.dump(cfg))
-            site.write(root/"data/settings.json",site.dump(dict(settings.DEFAULTS,interests="private-interest")))
-            material = dict(subjects=["纸艺"],sources=[dict(title="测试",url="https://example.org",fact=fact)])
+            site.write(root/"data/settings.json",site.dump(dict(settings.DEFAULTS,provider="compatible",interests="private-interest")))
+            material = dict(subjects=["纸艺"],sources=[dict(title="测试",url="https://www.si.edu/paper",fact=fact,locator="折纸的背面",excerpt=fact)])
             path = root/f"data/sources/{SECOND}.json"
             site.write(path,site.dump(material))
             with self.assertRaises(ValueError):

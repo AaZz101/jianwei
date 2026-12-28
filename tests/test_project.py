@@ -14,7 +14,7 @@ from jianwei.editions import collection, read_json
 from shared import feedback, feedback_service
 
 PROJECT = Path(__file__).resolve().parents[1]
-from fixture import FIRST, SECOND, make_issue, quality
+from fixture import CHECKS, FIRST, SECOND, make_issue, quality
 
 
 class ProjectTests(unittest.TestCase):
@@ -41,7 +41,7 @@ class ProjectTests(unittest.TestCase):
         base = site.preview(self.root, SECOND)
         proof = read_json(base / "preview.json")
         quality(self.work, proof["sha256"])
-        proof.update(verified=True, checks=["仅供临时目录的流程测试"])
+        proof.update(verified=True, checks=CHECKS)
         site.write(self.work / "checks.json", site.dump(proof))
         return base
 
@@ -140,7 +140,7 @@ class ProjectTests(unittest.TestCase):
         self.stage_second()
         path = self.work / "editorial.json"
         proof = dict(read_json(self.work / "checks.json"), scope="editorial",
-                     checks=["来源", "演示", "答案"])
+                     checks=CHECKS)
         for overrides in (dict(verified=False), dict(scope="other"), dict(checks=[]), dict(sha256="old")):
             site.write(path,site.dump(dict(proof,**overrides)))
             with self.assertRaises(ValueError):

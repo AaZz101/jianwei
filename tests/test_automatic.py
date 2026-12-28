@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from jianwei import automatic as auto, scheduler, site
 from jianwei.settings import wizard
-from fixture import FIRST, SECOND, make_issue, quality
+from fixture import CHECKS, FIRST, SECOND, make_issue, quality
 
 
 class AutomaticTests(unittest.TestCase):
@@ -111,6 +111,13 @@ class AutomaticTests(unittest.TestCase):
         self.assertEqual(set(projected),{"quiz-001.json","jianwei-topic-001.json"})
         self.assertNotIn("private",site.dump(projected))
         self.assertEqual(projected["quiz-001.json"]["难度"],"刚好")
+        read = Path.read_text
+        def limited(path,*args,**kwargs):
+            self.assertNotIn(path.name,("answer.json","wrong.json","unrelated.json"))
+            return read(path,*args,**kwargs)
+        with patch.object(Path,"read_text",limited):
+            topics = dict(site.feedback.editorial_records(self.root,{"001":FIRST},quizzes_allowed=False))
+        self.assertEqual(list(topics),["jianwei-topic-001.json"])
         self.assertEqual(projected["jianwei-topic-001.json"]["tags"],["想再深入"])
 
     def test_setup_failure_preserves_previous_preferences(self):
@@ -121,12 +128,12 @@ class AutomaticTests(unittest.TestCase):
             with patch("jianwei.settings.node_ready",return_value=True), contextlib.redirect_stdout(io.StringIO()):
                 with self.assertRaises(ValueError):
                     wizard(self.root,lambda _: next(answers))
-        with patch.object(auto,"browser_ready",side_effect=ValueError("browser unavailable")):
+        with patch.object(auto,"preflight",side_effect=ValueError("browser unavailable")):
             attempt()
         self.assertFalse(settings.exists())
         previous = site.dump(auto.load(self.root))
         site.write(settings,previous)
-        with patch.object(auto,"browser_ready"), patch.object(auto,"configure",side_effect=ValueError("build")):
+        with patch.object(auto,"preflight"), patch.object(auto,"configure",side_effect=ValueError("build")):
             attempt()
         self.assertEqual(settings.read_text(), previous)
 
@@ -156,7 +163,7 @@ class AutomaticTests(unittest.TestCase):
             self.assertEqual(len(units),2)
             self.assertIn(b"OnUnitInactiveSec=60s",list(units.values())[1])
 
-    @patch.object(auto,"browser_ready")
+    @patch.object(auto,"preflight")
     @patch("subprocess.run")
     def test_app_handoff_no_os_side_effect(self, run, check):
         site.write(self.config, site.dump(dict(self.cfg,mode="manual")))
@@ -168,6 +175,9 @@ class AutomaticTests(unittest.TestCase):
         self.assertIn("08:10",msg)
         self.assertIn("09:15",msg)
         self.assertIn("jianwei today",msg)
+        self.assertIn("jianwei produce",msg)
+        self.assertIn("jianwei dispatch",msg)
+        check.assert_called_once_with(self.root,install=True,browser="auto",app=True)
 
     @patch.object(scheduler,"register")
     @patch.object(auto,"preflight")
@@ -220,7 +230,7 @@ class AutomaticTests(unittest.TestCase):
             proof = make_issue(work/"draft",SECOND)
             quality(work,proof["sha256"])
             self.assertIn("quality.json", (stage/"daily-prompt.md").read_text())
-            site.write(work/"editorial.json",site.dump(dict(proof,scope="editorial",checks=["来源","事实","段落"])))
+            site.write(work/"editorial.json",site.dump(dict(proof,scope="editorial",checks=CHECKS)))
             return subprocess.CompletedProcess(args,0)
 
         with patch.object(auto,"local_day",return_value=SECOND), patch("subprocess.check_output",return_value="--web-search"), patch("subprocess.run", side_effect=fake_codex), patch.object(site,"accept") as accept:
@@ -246,12 +256,20 @@ class AutomaticTests(unittest.TestCase):
         work = kw["cwd"]/"workspace"/SECOND
         proof = make_issue(work/"draft",SECOND)
         quality(work,proof["sha256"])
-        site.write(work/"editorial.json",site.dump(dict(proof,scope="editorial",checks=["来源","事实","段落"])))
+        site.write(work/"editorial.json",site.dump(dict(proof,scope="editorial",checks=CHECKS)))
         return subprocess.CompletedProcess(args,0)
 
     def test_review_and_browser_continue_without_rewriting(self):
         self.simulate(critic=True)
-        ok = dict(verdict="通过",keep="开篇",friction="没有",suggestion="保留")
+        ok = dict(verdict="通过",
+                  reader=dict(quote="先说好，鸭子不用记",reason="先卸下记忆的负担，给了读者一个好奇的理由。"),
+                  editor=dict(quote="我只记得它们要去看鸭子",reason="替第二组说出委屈，方向和目标由此分开。"),
+                  curator=dict(quote="鸭子确实不用你摆",reason="把实验操作和回忆线索分别写清楚了。"),
+                  comparisons=[dict(id="001",previous="我只记得它们要去看鸭子",current="我只记得它们要去看鸭子",
+                                    judgment="两次演练使用同一份示例，都在中段替实验参与者说话。")],
+                  keep="「先说好，鸭子不用记」先让人放心再引出问题。",
+                  friction="「我只记得它们要去看鸭子」让实验条件变得清楚，没有卡顿。",
+                  suggestion="保留「鸭子确实不用你摆」这处回扣，删掉会失去开场的用意。")
         def run(args,**kw):
             if args[0]=="node":
                 if not hasattr(self,"crashed"):

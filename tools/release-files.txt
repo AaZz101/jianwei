@@ -114,3 +114,7 @@ tests/test_desktop.py
 tools/desktop.py
 tools/windows.nsi
 打开见微.command
+jianwei/audit.py
+jianwei/daily.py
+jianwei/evidence.py
+tests/test_daily.py

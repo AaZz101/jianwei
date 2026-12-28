@@ -79,6 +79,7 @@ open index.html
 | 核实今天能否阅读 | `make today` | 只认配置时区当天的验收结果 |
 | 开始一期 | `make new` | 在工作区填写好日期、下一期号和路径 |
 | 预览并核对 | `make preview` | 只写工作区，预览没有就绪标记 |
+| 每日执行档案 | `python3 -B -m jianwei audit` | [核对流程、编辑判断和通知结果](docs/automation.md#每日执行档案) |
 | 稿件评审 | `make review` 和 `make critic` | 核对自审，按开关独立试读 |
 | 出刊 | `make accept` | 复验并归档当天新稿，更新本地站点 |
 | 全面检查 | `make verify` | 单元测试、站点比对、全刊浏览器测试、临时出刊演练 |
