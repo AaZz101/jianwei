@@ -161,6 +161,7 @@ class Magazine(unittest.TestCase):
         for name in (PROJECT/"tools/release-files.txt").read_text().splitlines():
             site.write(self.root/name,(PROJECT/name).read_bytes())
         self.configure(critic=True,history=True)
+        site.render(self.root,self.root,site.collection(self.root))
         prompts=[]
         def fake(args,**kw):
             if args[0]=="node":
@@ -205,3 +206,58 @@ class Magazine(unittest.TestCase):
         self.assertEqual(site.verify(self.root,SECOND)["title"],"一座山的背面")
         self.assertNotIn("critics",str(list((self.root/"content"/SECOND).iterdir())))
         self.assertEqual(site.brief(self.root)["writing"]["recent"][-1]["voice"]["ending"],"落墨")
+
+
+class EditorialReading(unittest.TestCase):
+    def test_default_copy_keeps_meaning_and_omits_extras(self):
+        page = """<template><main>藏在模板</main></template><main>
+        <h1>重复标题</h1><article>开头。<section id="lab">实验解答</section>
+        <figure id="lab"><svg aria-label="缺少右岸"><text>图中标签</text></svg>
+        <figcaption>桥只画了一半。</figcaption><p class="bar exercise">按这里</p></figure>
+        <section class="lab quiet">静态对照</section><img alt="断桥">
+        <table><tr><th>左</th><th>右</th></tr></table>
+        <aside data-reading="main">潮位限制</aside><aside>附页</aside>
+        <details>折叠</details><details open data-reading="main">原信</details>
+        <section data-reading="extra">花絮</section><div style="display: NONE !important">按钮</div>
+        <div hidden><p data-reading="main">隐藏</p></div><p aria-hidden="true">装饰</p>
+        <div id="guess">猜想练习</div><output>答案</output>末段。</article></main>"""
+        copy=style.prose(page)
+        for word in ("开头","缺少右岸","桥只画了一半","静态对照","断桥","左  右","潮位限制","原信","末段"):
+            self.assertIn(word,copy)
+        for word in ("模板","标题","实验解答","按这里","标签","附页","折叠","花絮","按钮","隐藏","装饰","练习","答案"):
+            self.assertNotIn(word,copy)
+        self.assertNotIn("缺少右岸",style.prose(page,narrative=True))
+
+    def test_sequence_compares_order_and_ignores_topic(self):
+        def issue(i, lines):
+            return Edition(dict(id=i,title="短篇",date=FIRST),"<main><p>"+"</p><p>".join(lines)+"</p></main>",None)
+        a=issue("001",["门呢？","试着推一推。","这叫门。"])
+        b=issue("002",["路呢？","按下开关。","这叫路。"])
+        c=issue("003",["这叫门。","试着推一推。","门呢？"])
+        notes=style.preview_notes(b,[a,c])
+        self.assertEqual([x["id"] for x in notes["similarMoves"]],["001"])
+        self.assertIn("推一推",notes["similarMoves"][0]["middle"])
+        summary=style.summary(None,[a,b,c],dict(DEFAULTS,history=False))
+        self.assertEqual(summary["windows"]["7"]["repeatedMoves"],{"提问 → 请人操作 → 命名":2})
+
+    def test_positive_guidance_needs_repeated_evidence(self):
+        row=dict(id="003",reasons=["有余味"],subjects=["版画"])
+        reading=dict(evidence=[row],repeated={})
+        self.assertEqual(style.depth_hint(DEFAULTS,reading),style.depth_hint(DEFAULTS,[]))
+        reading.update(evidence=[row,dict(row,id="008")],repeated={"有余味":2,"太啰嗦":2})
+        tip="".join(style.depth_hint(DEFAULTS,reading))
+        for word in ("003","008","有余味","嫌长"):
+            self.assertIn(word,tip)
+
+    def test_reader_isolates_api_key_and_classifies_transient_errors(self):
+        flags="--ephemeral --ignore-user-config --no-read-memories --web-search --output-schema"
+        article=Edition(dict(title="试读"),"<main>主文。</main>",None)
+        with patch.dict("os.environ",{"JIANWEI_API_KEY":"private"}), \
+                patch.object(critic,"codex_path",return_value="codex"), \
+                patch("subprocess.check_output",return_value=flags) as help_cmd, patch("subprocess.run") as run:
+            for message,error in (("503 connection reset",ConnectionError),("quota 503",ValueError)):
+                run.return_value=subprocess.CompletedProcess([],1,stderr=message)
+                with self.assertRaises(error):
+                    critic.invoke(None,article)
+                for command in (help_cmd,run):
+                    self.assertNotIn("JIANWEI_API_KEY",command.call_args.kwargs["env"])

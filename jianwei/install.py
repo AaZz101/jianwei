@@ -28,6 +28,8 @@ def node_ready():
 def install(root, cmd, label, folder):
     print(f"正在安装 {label}。每 10 秒报告进度，Ctrl+C 可取消。", flush=True)
     start = time.monotonic()
+    if sys.platform=="win32" and cmd[0]=="npm":
+        cmd = [shutil.which("npm.cmd") or "npm.cmd",*cmd[1:]]
     with subprocess.Popen(cmd,cwd=root) as proc:
         try:
             while True:

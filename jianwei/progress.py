@@ -33,9 +33,11 @@ def record(root, stamp, step, detail="", ready=None):
     if step <= 3:
         state.pop("title",None)
         state.pop("intro",None)
-    label = {-1:"等待开始", -2:"需要处理"}.get(step) or STEPS[step]
+    label = {-1:"等待开始", -2:"需要处理", -3:"等待重试"}.get(step) or STEPS[step]
     summary = detail or (HINTS[step] if step >= 0 else "")
-    if not state["events"] or step != state.get("step"):
+    if step>=0:
+        state["last_step"]=step
+    if not state["events"] or step != state.get("step") or (step<0 and summary!=state.get("detail")):
         state["events"].append(dict(at=now.strftime("%H:%M:%S"), label=label))
     state.update(step=step, label=label, detail=summary, updated=now.isoformat(timespec="seconds"))
     if step >= 0:
@@ -56,9 +58,10 @@ def record(root, stamp, step, detail="", ready=None):
     if state.get("title"):
         link = (f'<article><h2>{escape(state["title"])}</h2><p>{escape(state["intro"])}</p>'
                 f'<a class="read" href="../articles/{stamp}/index.html">读今天的文章 →</a></article>')
-    values = dict(date=stamp, zone=escape(cfg["timezone"]), status=escape(label), hint=escape(summary),
-                  start=schedule.get("start","—"), notify=schedule.get("notify","—"),
-                  timeline=timeline, article=link, state=str(step), count=str(max(step+1,0)),
+    hint = escape(summary).replace("python3 -m jianwei resume","<code>python3 -m jianwei resume</code>")
+    values = dict(date=stamp, zone=escape(cfg["timezone"]), status=escape(label), hint=hint,
+                  start=escape(schedule.get("start","—")), notify=escape(schedule.get("notify","—")),
+                  timeline=timeline, article=link, state=str(step), count=str(state.get("last_step",-1)+1),
                   begin=str(state.get("started",0)), end=str(state.get("ended",0)),
                   refresh='' if step==5 else '<meta http-equiv="refresh" content="8">')
     html = re.sub(r"@@([a-z]+)@@",lambda m: values[m[1]],template.read_text(encoding="utf-8"))

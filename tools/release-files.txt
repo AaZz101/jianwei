@@ -105,3 +105,12 @@ tests/test_tools.py
 .agents/skills/khazix-writer/references/quality-check.md
 .agents/skills/khazix-writer/references/style_examples.md
 .agents/skills/khazix-writer/upstream.md
+docs/desktop.md
+jianwei/curation.py
+jianwei/desktop.py
+jianwei/provider.py
+shared/desktop.html
+tests/test_desktop.py
+tools/desktop.py
+tools/windows.nsi
+打开见微.command

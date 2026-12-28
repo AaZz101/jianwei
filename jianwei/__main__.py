@@ -18,6 +18,10 @@ def main():
     for command, info in [("tick","按日程检查并执行到期任务"), ("status","查看自动化状态"),
                           ("test-notify","发一条本机测试通知"), ("doctor","只检查本机自动写作环境")]:
         commands.add_parser(command,help=info)
+    commands.add_parser("resume", help="仅恢复本机当天自动草稿，不再写作或通知，可能使用剩余独立试读额度")
+    commands.add_parser("mobile", help="导出最新一期手机离线阅读页")
+    commands.add_parser("updates", help="联网查询 GitHub 正式版，不自动安装")
+    commands.add_parser("desktop", help="打开本机图形设置和阅读入口")
     commands.add_parser("brief", help="只读查看选题、读感、篇幅和近期写法")
     commands.add_parser("setup", help="引导式本机设置")
     preferences = commands.add_parser("preferences", help="打开一次性的本机阅读偏好设置页")
@@ -39,6 +43,13 @@ def main():
             cmd.add_argument("date", nargs="?", help="YYYY-MM-DD，默认配置时区今天")
     args = parser.parse_args()
     from . import automatic
+    if args.command == "resume":
+        return automatic.resume(root)
+    if args.command in ("desktop","mobile","updates"):
+        from . import desktop
+        if args.command=="desktop":
+            return desktop.serve(root)
+        return print(desktop.mobile(root) if args.command=="mobile" else desktop.updates(root))
     if args.command == "preferences":
         from .preferences import serve
         return serve(root, open_browser=not args.no_open)
@@ -53,7 +64,7 @@ def main():
         return automatic.desktop("见微 · 通知测试","已连接本机通知工具，无需生成文章。")
     if args.command == "doctor":
         automatic.preflight(root)
-        print("Codex 登录、浏览器和系统通知工具检查通过，未调用模型。")
+        print("写作环境、浏览器和系统通知工具检查通过，未调用模型。")
         return automatic.status(root)
     if args.command == "setup":
         if not wizard(root):

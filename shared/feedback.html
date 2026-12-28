@@ -1,6 +1,6 @@
 <!-- quick-feedback -->
 <style>
-.quick{margin:0 0 12px;font-size:14px;color:var(--soft)}
+.quick{max-width:42rem;margin:0 auto 12px;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
 .quick summary{display:inline-block;cursor:pointer;color:var(--soft);font-size:14px;padding:5px 0;font-weight:500}
 .quick summary::-webkit-details-marker{display:none}
 .quick summary:after{content:" ＋";color:var(--rust)}
@@ -8,7 +8,8 @@
 details.quick{border-top:none;border-bottom:1px solid var(--line)}
 .quick[open]{padding-bottom:15px}
 .quick .picks{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
-.quick button{font-size:14px;padding:7px 12px}
+.quick button{font-size:14px;padding:7px 12px;min-height:42px}
+.quick [hidden]{display:none!important}
 .quick button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .quick button[aria-pressed=true]:before{content:"✓ ";}
 .quick p{margin:6px 0;line-height:1.65}
@@ -20,37 +21,52 @@ details.quick{border-top:none;border-bottom:1px solid var(--line)}
 <button aria-pressed="false">已经知道了</button><button aria-pressed="false">不感兴趣</button><button aria-pressed="false">有新收获</button><button aria-pressed="false">想再深入</button>
 </div>
 <p id="effect"></p>
+<p>选题建议保存到项目且允许参考反馈后才会生效。首页的「想深入」只供自己查找。</p>
 <p class="status" role="status" id="quickStatus"></p>
+<div id="topicFile" hidden>
+<button type="button" data-topic-export>导出选题反馈</button>
+<p>把下载的 JSON 文件放入见微的 <code>data/feedback/</code>，保留文件名。每期以最新选择为准。</p>
+</div>
 </details>
 <script>
 (()=>{
 const issue='__ISSUE__', name='jianwei-topic-'+issue, q=s=>document.querySelector('#quick '+s)
 const buttons=[...document.querySelectorAll('#quick button[aria-pressed]')]
 const labels=buttons.map(b=>b.textContent)
-const notes=['跳过这个原理的入门讲解。','近期少选相似题材，保留整个学科。','保留这种讲法。','将更深入的问题列入候选。']
+const notes=['跳过这个原理的入门讲解。','近期少选相似题材，保留整个学科。','选题时参考这次发现。','将更深入的问题列入候选。']
 const status=q('#quickStatus'),endpoint='http://127.0.0.1:49736/topic/'+issue
+const valid=r=>r?.issue===issue&&Array.isArray(r.tags)&&r.tags.length<=2&&
+ r.tags.every(t=>labels.includes(t))&&new Set(r.tags).size===r.tags.length&&
+ ![0,1].some(i=>r.tags.includes(labels[i])&&r.tags.includes(labels[i+2]))&&Number.isFinite(Date.parse(r.updatedAt))
 let record={issue,tags:[],updatedAt:null},pending=false,timer,attempt=0,stored=true
 function cache(){
  try{localStorage.setItem(name,JSON.stringify({...record,pending}));stored=true}catch{stored=false}
 }
 try{
  const old=JSON.parse(localStorage.getItem(name))
- if(old?.issue===issue&&Array.isArray(old.tags)&&Number.isFinite(Date.parse(old.updatedAt))){
+ if(valid(old)){
    record.tags=labels.filter(x=>old.tags.includes(x))
    record.updatedAt=old.updatedAt
    pending=old.pending===true
  }
 }catch{}
 function render(){
+q('#topicFile').hidden=!record.updatedAt
 buttons.forEach(b=>b.setAttribute('aria-pressed',record.tags.includes(b.textContent)))
 q('#picked').textContent=record.tags.length?' · '+record.tags.join('、'):''
-q('#effect').textContent=record.tags.length?record.tags.map(x=>notes[labels.indexOf(x)]).join('')+' 再点一次可取消。':'可多选，再点一次取消。无需答题。'
+q('#effect').textContent=record.tags.length?record.tags.map(x=>notes[labels.indexOf(x)]).join('')+' 再点一次可取消。':'可选两项，再点一次取消。无需答题。'
+}
+q('[data-topic-export]').onclick=()=>{
+ const a=document.createElement('a')
+ a.download=name+'-'+Date.parse(record.updatedAt)+'.json'
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:'jianwei-topic-v1',...record})],{type:'application/json'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 let serial=0
 async function sync(){
  clearTimeout(timer)
  const id=++serial,write=pending
- if(write)status.textContent='正在保存…'
+ if(write)status.textContent=stored?'已暂存浏览器，正在同步到项目…':'浏览器无法暂存，正在同步到项目…'
  const controller=new AbortController()
  const timeout=setTimeout(()=>controller.abort(),5000)
  try{
@@ -60,16 +76,17 @@ async function sync(){
    const {record:remote}=await res.json()
    if(id!==serial)return
    if(remote){
-     if(remote.issue!==issue||!Array.isArray(remote.tags))throw Error('invalid')
+     if(!valid(remote))throw Error('invalid')
+     const conflict=write&&(remote.tags.length!==record.tags.length||remote.tags.some(x=>!record.tags.includes(x)))
      record={issue,tags:remote.tags.filter(t=>labels.includes(t)),updatedAt:remote.updatedAt}
      pending=false;cache();render()
-     status.textContent=record.tags.length?'已自动保存到项目，下次选题会参考。':'已撤销，项目记录已更新。'
+     status.textContent=conflict?'项目已有更新，已显示项目中的选择。':record.tags.length?'已保存到本机项目。':'已撤销，项目记录已更新。'
    }else if(write)throw Error('empty')
-   else status.textContent=record.updatedAt?'以前的选择仅在浏览器中，重新点选即可同步。':'选中即自动保存到项目。'
+   else status.textContent=record.updatedAt?'项目中没有这条记录，可导出浏览器里的选择。':'选中后自动保存到本机项目。'
    attempt=0
  }catch{
    if(id!==serial)return
-   status.textContent=pending?(stored?'暂存于浏览器，自动重试中。':'暂未保存，请保持页面打开，正在重试。'):'本机服务暂未连接，稍后自动重试。'
+   status.textContent=pending?(stored?'仅暂存于浏览器，稍后重试。也可手动导出。':'暂未保存，请保持页面打开或导出。'):record.updatedAt?'暂时无法核对项目，显示浏览器记录。':'本机服务暂未连接，点选后可导出。'
    timer=setTimeout(sync,Math.min(60000,2000*2**Math.min(attempt++,5)))
  }finally{clearTimeout(timeout)}
 }

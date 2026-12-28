@@ -81,8 +81,12 @@ button:disabled{background:#787665;cursor:default}
 </section>
 <section>
 <h2>写作和隐私</h2>
-<label class="check"><input type="checkbox" name="history"><span><b>允许参考个人记录</b>
-<small>写作时允许模型参考个人画像、已有对话、反馈和作答。关闭后，仍使用明确偏好和以往文章。</small></span></label>
+<label>自动写作服务<select name="provider"><option value="codex">Codex</option><option value="compatible">兼容接口 · 需预备已核实材料</option></select></label>
+<small>兼容接口使用 data/writer.json 配置的服务，只发送当日材料、指定风格、篇幅和返稿意见。独立审稿仍需 Codex。</small>
+<label class="check"><input type="checkbox" name="feedback"><span><b>允许参考选题反馈和读感</b>
+<small>仅供 Codex 选题和调整写法。收藏、浏览和导出记录不会自动成为偏好。</small></span></label>
+<label class="check"><input type="checkbox" name="history"><span><b>允许参考完整个人记录</b>
+<small>写作时允许模型参考个人画像、已有对话、反馈和作答。包含上方反馈权限。两项都关闭时仍使用明确偏好和以往文章。</small></span></label>
 <label class="check"><input type="checkbox" name="critic"><span><b>独立审稿</b>
 <small>额外调用 Codex 阅读标题和正文，会消耗额度。每期最多初审、复审各一次。未通过时保留草稿，等待处理。</small></span></label>
 </section>

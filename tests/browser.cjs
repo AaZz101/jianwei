@@ -67,7 +67,9 @@ async function reading(browser) {
   assert.deepEqual(Object.keys(data.rows[0]).sort(),['date','id','marks','title'])
   await p.setInputFiles('#import-marks', upload)
   await p.waitForFunction(()=>document.querySelector('#import-state').textContent.includes('可补入 0 期'))
-  await p.evaluate(()=>localStorage.removeItem('jianwei-reading-v1:'+location.pathname))
+  // Keep an explicit rejection, restore only the missing flags and schedule.
+  await p.evaluate(date=>localStorage.setItem('jianwei-reading-v1:'+location.pathname,
+    JSON.stringify({[date]:{star:false}})),data.rows[0].date)
   await p.reload()
   await view('mine')
   if (!await p.isVisible('#import-marks')) await p.click('#backup summary')
@@ -77,11 +79,20 @@ async function reading(browser) {
   await p.click('#merge-marks')
   await p.click('[data-kind="deep"]')
   assert.equal(await button('read').getAttribute('aria-pressed'),'true')
+  assert.equal(await button('star').getAttribute('aria-pressed'),'false')
+  assert((await p.innerText('#mark-note')).includes('只记在这个浏览器'))
   await button('deep').click()
   assert(await p.isVisible('#empty'))
   await view('map')
   assert.equal(await p.locator('.disciplines button').count(),new Set(catalog.flatMap(i=>i.subjects)).size)
   await layout(p,'知识地图')
+  if(await p.locator('.threads button').count()){
+    await p.locator('.threads button').last().click()
+    const route=await p.locator('#journal > .route a').allTextContents()
+    assert(route.length>=2)
+    await p.reload()
+    assert.deepEqual(await p.locator('#journal > .route a').allTextContents(),route)
+  }
   const firstId = catalog[0].id
   const neighbors = catalog.filter(i=>i.related.includes(firstId)||catalog[0].related.includes(i.id))
   assert.equal(await p.locator('.branch').count(), neighbors.length)
@@ -91,6 +102,9 @@ async function reading(browser) {
     await p.locator('#journal details summary').click()
     await p.selectOption('[aria-label="路径终点"]',firstId)
     assert.equal(await p.locator('#journal details .route a').count(),2)
+    await p.reload()
+    assert.equal(await p.locator('#journal details .route a:visible').count(),2)
+    await layout(p,'关联路径')
   }
   await p.locator('.disciplines button').first().click()
   assert(await p.isVisible('#library'))
@@ -139,7 +153,7 @@ async function reaction(browser) {
   const file='data/reading/'+catalog[0].id+'.html'
   const p=await open(browser,file)
   await p.click('.ratings button:last-child')
-  for(const label of ['开头没吸引我','说教感重','套路重复'])
+  for(const label of ['中段跟不上','说教感重','套路重复'])
     await p.getByRole('button',{name:label}).click()
   assert.equal(await p.locator('.reasons [aria-pressed=true]').count(),2)
   await layout(p,'阅读感受')
@@ -150,14 +164,34 @@ async function reaction(browser) {
   const record=JSON.parse(fs.readFileSync(await (await downloading).path()))
   assert.equal(record.issue,catalog[0].id)
   assert.equal(record.schema,'jianwei-reading-v1')
+  assert.deepEqual(record.reasons,['中段跟不上','说教感重'])
   assert.deepEqual(Object.keys(record).sort(),['issue','rating','reasons','schema','updatedAt'])
   await p.click('.ratings button:first-child')
   assert(await p.isVisible('.why'))
   assert(await p.getByRole('button',{name:'说教感重'}).count()===0)
-  await p.getByRole('button',{name:'有余味'}).click()
+  await p.getByRole('button',{name:'例子贴切'}).click()
   assert.equal(await p.locator('.reasons [aria-pressed=true]').count(),1)
   await p.click('.ratings button:first-child')
   assert.equal(await p.locator('[aria-pressed=true]').count(),0)
+  await p.context().close()
+}
+
+async function topic(browser){
+  const p=await open(browser,catalog[0].path)
+  await p.click('#quick summary')
+  await p.locator('#quick').getByRole('button',{name:'想再深入'}).click()
+  await p.reload()
+  if(!await p.isVisible('[data-topic-export]'))await p.click('#quick summary')
+  assert.equal(await p.locator('#quick [aria-pressed=true]').textContent(),'想再深入')
+  assert((await p.innerText('#quickStatus')).includes('暂存'))
+  const downloading=p.waitForEvent('download')
+  await p.click('[data-topic-export]')
+  const record=JSON.parse(fs.readFileSync(await (await downloading).path()))
+  assert.equal(record.schema,'jianwei-topic-v1')
+  assert.equal(record.issue,catalog[0].id)
+  assert.deepEqual(record.tags,['想再深入'])
+  assert.deepEqual(Object.keys(record).sort(),['issue','schema','tags','updatedAt'])
+  await layout(p,'离线选题反馈')
   await p.context().close()
 }
 
@@ -201,12 +235,32 @@ async function archive(browser) {
   console.log('首页通过 ·', catalog.length, '期 ·', subjects.size, '学科 · 搜索、空状态、随机与最新入口')
 }
 
+async function demo(p){
+  if(await p.locator('#theatre > summary').count())await p.click('#theatre > summary')
+  for(const [selector,result] of [
+    ['#lab #vb','#stats'], ['#control #gate','#ledger'], ['#control #swap','#grounds'],
+    ['#control #names','#ab'], ['#control #move','#viewSide'], ['#control #turn','#seatSide'],
+    ['#timing [data-cut="0"]','#out']
+  ]){
+    if(!await p.locator(selector).count()||!await p.locator(result).count())continue
+    const before=await p.textContent(result)
+    if(selector.endsWith('#gate'))await p.press(selector,'ArrowLeft')
+    else await p.click(selector)
+    assert.notEqual(await p.textContent(result),before,selector)
+    await p.click('#reset')
+    assert.equal(await p.textContent(result),before)
+    assert(await p.isHidden('#quiz'))
+  }
+  if(await p.locator('#theatre[open]').count())await layout(p,'剧场')
+}
+
 async function checkIssue(browser, item) {
   const p = await open(browser, item.path)
   await layout(p, item.id)
   assert.equal(await p.locator('h1').textContent(), item.title)
   assert(await p.isVisible('#sources') && await p.isVisible('#quick summary'))
   assert(await p.isHidden('#quiz'))
+  await demo(p)
   assert.equal(await p.locator('#quiz input:checked').count(), 0)
   const links = await p.locator('a[href]').evaluateAll(anchors => anchors.map(a => a.href))
   assert(links.includes(url('index.html')))
@@ -289,6 +343,7 @@ async function checkIssue(browser, item) {
     await archive(browser)
     await reading(browser)
     await reaction(browser)
+    await topic(browser)
     const items = process.argv.includes('--latest') ? catalog.slice(0, 1) : catalog
     for (const item of items) await checkIssue(browser, item)
     assert.deepEqual(errors, [])

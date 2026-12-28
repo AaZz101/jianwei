@@ -13,6 +13,9 @@ from .editions import read_json, require
 def save(root, cfg, previous):
     """Only refresh public homepage fields. Leave issues, schedules and credentials alone."""
     settings.validate(cfg)
+    if cfg["provider"]=="compatible" and previous["provider"]!="compatible":
+        from .provider import check_provider
+        check_provider(root)
     path = settings.location(root)
     front = root/"index.html"
     require(settings.load(root) == previous, "偏好刚有变动，请重新打开设置页。")

@@ -1,4 +1,5 @@
 """Render the local-only component or read the latest valid topic choices."""
+from hashlib import sha256
 from html import escape
 import json
 import re
@@ -12,8 +13,10 @@ TAGS = {"已经知道了", "不感兴趣", "有新收获", "想再深入"}
 
 
 RATINGS = ("一口气读完","还不错","有点费劲","没读下去")
-DELIGHTS = ("有画面","读着好笑","有余味","出乎意料","讲得清楚","想接着读")
-FRICTION = ("开头没吸引我","太啰嗦","讲得太浅","看不太懂","套路重复","题材无感","说教感重")
+DELIGHTS = ("有画面","读着好笑","有余味","出乎意料","讲得清楚","想接着读",
+            "开头抓人","例子贴切","图解有用","动手试了才懂","节奏舒服")
+FRICTION = ("开头没吸引我","太啰嗦","讲得太浅","看不太懂","套路重复","题材无感","说教感重",
+            "中段跟不上","卡在图表","互动难操作","结尾拖沓")
 
 
 def valid_reading(rating, reasons):
@@ -50,6 +53,47 @@ def access_key(base, issue, *, create=False):
     if not re.fullmatch("[0-9a-f]{48}", token):
         raise ValueError(f"第 {issue} 期本地反馈凭据格式异常")
     return token
+
+
+def legacy_page(page, built, issue, token, *, after=False):
+    """Match the exact pre-upgrade output without accepting arbitrary injected HTML."""
+    anchor = "</main>" if after else "<main>"
+    start = page.index(anchor)
+    if not built.startswith(page[:start]) or not built.endswith(page[start:]):
+        return False
+    block = built[start:start + len(built) - len(page)]
+    # Fingerprints of both previous layouts, including trailing newlines.
+    count = 2 if after else 1
+    for value, placeholder in ((f"issue='{issue}'", "issue='__ISSUE__'"),
+                               (f"'X-Jianwei':'{token}'", "'X-Jianwei':'__ACCESS__'")):
+        if block.count(value) != count:
+            return False
+        block = block.replace(value, placeholder)
+    expected = ("c8154f59497f42a3831aff407d7c3e25a5a698fe1c1a88bd277278653db3cf5e" if after else
+                "0ea1c8c4479feabb5b4a5a6f2f6e2d6ea35d4c21f4de5231871eb47027d6d87e")
+    return sha256(block.encode()).hexdigest() == expected
+
+
+def reading_interactions(page):
+    """Decouple known archived demonstrations from quiz mode in generated copies."""
+    if '<section class="lab" id="lab">' in page and 'id="comparison"' in page:
+        page = page.replace("body.immersive :is(#guess,#lab,#quiz,#hint),body:not(.immersive) .quiet",
+                            "body.immersive :is(#guess,#quiz,#hint),#comparison.quiet")
+    if 'id="trial"' in page and 'data-cut="0"' in page:
+        page = page.replace('<div class="exercise" id="timing">', '<div id="timing">')
+    if 'id="gate"' in page or 'id="seatSide"' in page:
+        page = page.replace('<div id="control" class="exercise bar">', '<div id="control" class="bar">')
+        page = page.replace("const n=mode||north,d=mode?2:heading", "const n=north,d=heading")
+    if 'id="names"' in page and 'id="goods"' in page:
+        page = page.replace('<div class="switches exercise" id="control">', '<div class="switches" id="control">')
+        page = page.replace("const n=mode||el('names').checked,g=mode||el('goods').checked",
+                            "const n=el('names').checked,g=el('goods').checked")
+    if '<span class="exercise" id="grounds">' in page:
+        page = (page.replace('<div class="exercise" id="control">', '<div id="control">')
+                .replace('<span class="exercise" id="grounds">', '<span id="grounds">')
+                .replace("html:not(.immersive) .still{display:none}", ".still{display:none}")
+                .replace(".immersive #left{background:#202020!important}.immersive #right{background:#f0f0f0!important}", ""))
+    return page
 
 
 def embed(page, template, issue, token, *, after=False):
@@ -123,13 +167,23 @@ def latest_records(known, base=None, *, reading=False):
 
 def reading_summary(base, items):
     from collections import Counter
-    records = latest_records({x["id"] for x in items},base,reading=True)
-    rows = [dict(id=x["id"],rating=rec["rating"],reasons=rec["reasons"])
-            for x in items if (rec:=records.get(x["id"])) and rec["rating"]]
-    window = {item["id"] for item in items[-30:]}
-    counts = Counter(r for row in rows if row["id"] in window for r in row["reasons"])
+    catalog = {x["id"]: x for x in items}
+    records = latest_records(set(catalog), base, reading=True)
+    rows = [dict(id=i, rating=rec["rating"], reasons=rec["reasons"])
+            for i in catalog if (rec := records.get(i)) and rec["rating"]]
+    window = set(list(catalog)[-30:])
+    evidence = [dict(row, subjects=catalog[row["id"]].get("subjects", []),
+                     polarity="positive" if row["rating"] in RATINGS[:2] else "negative")
+                for row in rows if row["id"] in window]
+    counts = Counter(r for row in evidence for r in row["reasons"])
+    summary = {}
+    for polarity in ("positive", "negative"):
+        group = [row for row in evidence if row["polarity"] == polarity]
+        summary[polarity] = dict(issues=len(group), reasons=dict(Counter(
+            r for row in group for r in row["reasons"])))
     return dict(recent=rows[-12:], repeated={k:n for k,n in counts.items() if n>=2},
-                note="这是读感，不改变学科权重。连着多期才考虑调整偏好，不能用来推断掌握程度。")
+                evidence=evidence, **summary,
+                note="近 30 期按期号统计，每期只取最后一次有效读感。跨期重复才考虑调整写法，不推断学科偏好或掌握程度。")
 
 
 def editorial_records(base, catalog):

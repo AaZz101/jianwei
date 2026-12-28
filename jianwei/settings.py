@@ -9,7 +9,7 @@ from .editions import require, read_json
 
 DEFAULTS = dict(version=1, subtitle="每日认知探索", timezone="Asia/Shanghai",
                 minutes=4, level="通识", interests="", exclude="", style="随材料变化",
-                history=False, browser="auto", critic=False, pace="随材料变化", practice="随材料选择")
+                history=False, feedback=False, provider="codex", browser="auto", critic=False, pace="随材料变化", practice="随材料选择")
 
 
 def validate(cfg):
@@ -26,6 +26,7 @@ def validate(cfg):
     require(cfg["browser"] in ("auto", "chromium", "msedge", "chrome"), "浏览器选项无效")
     require(cfg["pace"] in ("随材料变化","短读","接近设定时长","周末长读"), "篇幅偏好无效")
     require(cfg["practice"] in ("随材料选择","只阅读","偏好练习"), "练习偏好无效")
+    require(cfg["provider"] in ("codex","compatible"), "写作服务无效")
     zone = cfg["timezone"]
     require(re.fullmatch(r"(?:UTC|[A-Za-z]+/[A-Za-z0-9_+/-]+)", zone), "时区格式错误")
     try:
@@ -46,7 +47,7 @@ def load(root):
     if path.exists():
         cfg = read_json(path)
         if isinstance(cfg,dict):
-            for key in ("critic","pace","practice"):
+            for key in ("critic","pace","practice","provider","feedback"):
                 cfg.setdefault(key, DEFAULTS[key])
         return validate(cfg)
     # Old personal installations already used the local learner profile.
@@ -73,7 +74,7 @@ def wizard(root, ask=input):
         while True:
             choices = "  ".join(f"{i} {v}" for i, v in enumerate(options, 1)) if options else ""
             current = cfg[key]
-            shown = ("是" if current else "否") if key == "history" else current
+            shown = ("是" if current else "仅选题和读感" if cfg["feedback"] else "否") if key == "history" else current
             raw = ask(f"{prompt} {choices} [{shown or '无'}] ").strip()
             if not raw:
                 return
@@ -85,6 +86,7 @@ def wizard(root, ask=input):
                     require(raw.isdecimal() and len(raw) <= 2, "请输入整数分钟")
                     raw = int(raw)
                 if key == "history":
+                    cfg["feedback"] = raw == "仅选题和读感"
                     raw = raw == "是"
                 if raw == "-" and key in ("interests", "exclude"):
                     raw = ""
@@ -104,14 +106,14 @@ def wizard(root, ask=input):
     print("\n3/5  选题与隐私 · 多个主题用逗号分开")
     field("interests", "感兴趣的主题")
     field("exclude", "避开的主题和案例")
-    field("history", "允许编辑参考个人画像、对话、反馈和作答记录吗", ["否", "是"])
+    field("history", "允许编辑参考个人画像、对话、反馈和作答记录吗", ["否", "是", "仅选题和读感"])
     print("\n4/5  浏览器 · 只用于制作验收，阅读无需安装")
     field("browser", "验收浏览器", ["auto", "chromium", "msedge", "chrome"])
     schedule = choose(root, ask)
     print(f"\n见微 · {cfg['subtitle']}   {cfg['timezone']}   {cfg['browser']}")
     print(f"{cfg['minutes']} 分钟 · {cfg['level']} · {cfg['style']}")
     print("兴趣", cfg["interests"] or "不限", "  排除", cfg["exclude"] or "无",
-          "  参考个人记录", "是" if cfg["history"] else "否")
+          "  参考个人记录", "是" if cfg["history"] else "仅选题和读感" if cfg["feedback"] else "否")
     print("定时模式",schedule["mode"], (schedule["start"]+" 制作 · "+schedule["notify"]+" 通知") if schedule["mode"]!="manual" else "")
     if ask("保存设置并应用所选模式？[y/N] ").strip().lower() not in ("y", "yes", "是"):
         print("已取消，没有写入。")

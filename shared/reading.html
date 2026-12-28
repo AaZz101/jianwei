@@ -3,23 +3,27 @@
 #jw-reaction summary{cursor:pointer;font-size:16px;font-weight:500}
 #jw-reaction p{color:inherit;margin:.65rem 0;font:14px/1.7 system-ui,sans-serif}
 #jw-reaction .choices{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}
-#jw-reaction button{border:1px solid #a69c8099;border-radius:6px;font:inherit;color:inherit;padding:.4rem .75rem;cursor:pointer;background:transparent;width:auto;min-width:0;min-height:0}
+#jw-reaction button{border:1px solid #a69c8099;border-radius:6px;font:inherit;color:inherit;padding:.4rem .75rem;cursor:pointer;background:transparent;width:auto;min-width:0;min-height:42px}
 #jw-reaction button[aria-pressed=true]{background:#345546;color:white;border-color:#345546}
 #jw-reaction button[aria-pressed=true]:before{content:"✓ "}
 #jw-reaction [hidden]{display:none!important}
 #jw-reaction button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-#jw-reaction button[data-export]{font-size:13px;text-decoration:underline;border:0;padding:0}
+#jw-reaction button[data-export]{font-size:14px;text-decoration:underline;border:0;padding:0}
+#jw-reaction .manual{overflow-wrap:anywhere}
 </style>
 <details id="jw-reaction">
 <summary>这篇读起来怎么样？</summary>
-<p>只评价这篇的写法，和选题分开保存。再点一次可撤销。</p>
+<p>只评价写法。再点一次可撤销。读感保存到项目且允许参考反馈后，编辑才会使用。</p>
 <div class="choices ratings" role="group" aria-label="阅读感受"></div>
 <div class="why" hidden>
 <p><span></span>可选，最多两项。</p>
 <div class="choices reasons" role="group" aria-label="原因"></div>
 </div>
 <p class="sync" role="status"></p>
-<button type="button" data-export hidden>导出读感，手动放入 data/feedback/</button>
+<div class="manual" hidden>
+<button type="button" data-export>导出读感</button>
+<p>把下载的 JSON 文件放入见微的 <code>data/feedback/</code>，保留文件名。每期以最新选择为准。</p>
+</div>
 </details>
 <script>
 (()=>{
@@ -36,7 +40,10 @@
   let seq=0,retry,attempt=0
   try {
     const saved=JSON.parse(localStorage.getItem(key))
-    if(valid(saved?.current)){current=saved.current;pending=saved.pending===true}
+    if(valid(saved?.current)){
+      const {rating,reasons,updatedAt}=saved.current
+      current={schema,issue,rating,reasons,updatedAt};pending=saved.pending===true
+    }
   } catch {}
   function cache(){
     try { localStorage.setItem(key,JSON.stringify({current,pending}));return true } catch {return false}
@@ -49,33 +56,40 @@
       b.hidden=!options(current.rating).includes(b.textContent)
       b.setAttribute('aria-pressed',current.reasons.includes(b.textContent))
     }
-    download.hidden=!pending
+    find('.manual').hidden=!current.updatedAt
   }
   async function sync(){
     clearTimeout(retry)
     const serial=++seq, writing=pending, ctl=new AbortController()
     const timer=setTimeout(()=>ctl.abort(),5000)
-    if(writing)status.textContent='正在保存…'
+    if(writing)status.textContent=cache()?'已暂存浏览器，正在同步到项目…':'浏览器无法暂存，正在同步到项目…'
     try {
       const res=await fetch('http://127.0.0.1:49736/reading/'+issue,{method:'POST',
         body:JSON.stringify(writing?current:{read:true}),credentials:'omit',redirect:'error',
         headers:{'Content-Type':'application/json','X-Jianwei':'__ACCESS__'},signal:ctl.signal,keepalive:true})
-      if(!res.ok)throw Error()
+      if(!res.ok)throw res
       const {record}=await res.json()
       if(serial!==seq)return
       if(valid(record)){
+        const conflict=writing&&(current.rating!==record.rating||current.reasons.length!==record.reasons.length||
+          record.reasons.some(x=>!current.reasons.includes(x)))
         current={schema,issue,rating:record.rating,reasons:record.reasons,updatedAt:record.updatedAt}
         pending=false;cache();paint()
-        status.textContent=record.rating?'已存到本机。开启历史参考后，编辑才能使用这条读感。':'已撤销。'
-      }else if(writing)throw Error()
-      else status.textContent=current.updatedAt?'目前仅保存在浏览器。':''
+        status.textContent=conflict?'项目已有更新，已显示项目中的选择。':record.rating?'已保存到本机项目。':'已撤销，项目记录已更新。'
+      }else if(writing||record!==null)throw Error()
+      else status.textContent=current.updatedAt?'项目中没有这条记录，可导出浏览器里的选择。':'选中后自动保存到本机项目。'
       attempt=0
-    } catch {
+    } catch (error) {
       if(serial!==seq)return
       if(writing){
+        if(error.status===400 || error.status===403 || error.status===404){
+          status.textContent=(cache()?'仅暂存于浏览器。':'浏览器无法暂存。')+
+            (error.status===400?'本机服务未接受这条读感，请先导出。旧版服务需更新并重启。':'本机服务无法核对这期文章，请先导出。')
+          return
+        }
         status.textContent=cache()?'已暂存浏览器，稍后重试。':'浏览器无法保存，请保持页面打开或导出。'
         retry=setTimeout(sync,Math.min(60000,3000*2**Math.min(attempt++,5)))
-      }else status.textContent='本机服务暂未连接，点选后可导出。'
+      }else status.textContent=current.updatedAt?'暂时无法核对项目，显示浏览器记录。':'本机服务暂未连接，点选后可导出。'
     }finally{clearTimeout(timer)}
   }
   function select(value,reason){
@@ -91,7 +105,7 @@
       current.reasons=[]
     }
     current.updatedAt=new Date().toISOString()
-    pending=true;cache();paint();sync()
+    pending=true;paint();sync()
   }
   for(const list of [ratings,...reasons]){
     const why=list!==ratings
@@ -103,7 +117,7 @@
   }
   download.onclick=()=>{
     const a=document.createElement('a')
-    a.download=key+'.json'
+    a.download=key+'-'+Date.parse(current.updatedAt)+'.json'
     a.href=URL.createObjectURL(new Blob([JSON.stringify(current)],{type:'application/json'}))
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }

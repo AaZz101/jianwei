@@ -47,7 +47,7 @@ def card(edition, guide, dates):
 <div class="match" hidden><b>问题</b> <span>{escape(question)}</span></div>
 <div class="end">{escape(' × '.join(item['subjects']))}<strong>打开 →</strong></div>
 </a><div class="marks" role="group" aria-label="第 {num} 期阅读标记">
-<button data-mark="read">读过</button><button data-mark="star">收藏</button><button data-mark="deep">想深入</button>
+<button data-mark="read">读过</button><button data-mark="star">收藏</button><button data-mark="deep" title="只加入自己的阅读足迹，不发送选题建议">想深入</button>
 <a class="reaction" href="data/reading/{num}.html" aria-label="第 {num} 期读感">读感</a>
 <button class="remember" hidden>留待再读</button>
 </div></article>"""

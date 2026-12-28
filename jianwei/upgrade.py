@@ -86,7 +86,8 @@ def replace(path, body, mode):
         staged = Path(temp.name)
         try:
             temp.write(body)
-            os.fchmod(temp.fileno(), mode)
+            if hasattr(os,"fchmod"):
+                os.fchmod(temp.fileno(), mode)
             temp.close()
             os.replace(staged, path)
         finally:
