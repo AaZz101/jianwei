@@ -4,27 +4,26 @@
 
 ## 第一次使用
 
-**[下载见微 v0.5.0 正式版（ZIP）](https://github.com/AaZz101/jianwei/releases/download/v0.5.0/jianwei-0.5.0.zip)** · [SHA-256 校验文件](https://github.com/AaZz101/jianwei/releases/download/v0.5.0/jianwei-0.5.0.zip.sha256) · [更新记录与升级说明](CHANGELOG.md)
+**[下载见微 v0.6.0 正式版（ZIP）](https://github.com/AaZz101/jianwei/releases/download/v0.6.0/jianwei-0.6.0.zip)** · [SHA-256 校验文件](https://github.com/AaZz101/jianwei/releases/download/v0.6.0/jianwei-0.6.0.zip.sha256) · [更新记录与升级说明](CHANGELOG.md)
 
-**只想试读**　完整解压 `jianwei-0.5.0.zip`，在浏览器中打开以下任一文件。无需安装 Python 或登录账号。
+**只想试读**　完整解压 `jianwei-0.6.0.zip`，在浏览器中打开以下任一文件。无需安装 Python 或登录账号。
 
 - `examples/essay/index.html` · [《一座山的背面》](examples/essay/index.html)，一张折纸的两面。
 - `examples/duck/index.html` · [《那两只鸭子还在接吻》](examples/duck/index.html)，可以动手转动椅子的互动番外。
 
-**想建立自己的杂志**　将解压后的文件夹放在有写入权限、准备长期使用的位置。需要 Python 3.9 或更高版本。macOS 可双击 `开始使用.command`，按提示保存设置。其他方式可在含 `Makefile` 的目录下运行以下命令，然后用浏览器打开 `index.html`。
+**想建立自己的杂志**　把解压后的文件夹放在可写、准备长期使用的位置。需要 Python 3.9 或更高版本。macOS 双击 `打开见微.command`，也可以在解压目录运行以下命令。
 
 ```sh
-python3 -B -m jianwei setup
-python3 -B -m jianwei build
+python3 -B -m jianwei desktop
 ```
 
-第一次构建会用《那两只鸭子还在接吻》建一份示例刊。已有归档保持原样。只想手动阅读可以跳过向导，直接构建。
+Windows 可将 `python3` 换成 `python`。如果系统缺少时区数据，先运行 `python -m pip install tzdata`。启动后在[本机书桌](docs/desktop.md)点「打开期刊」，第一次会用《那两只鸭子还在接吻》建立书架。也可以用命令行向导 `python3 -B -m jianwei setup`。
 
-**从 v0.4.0 升级**　先备份旧目录，下载上方 ZIP 和校验文件，保留原文件名。按[升级说明](CHANGELOG.md#从-040-解压版升级)用新版程序预览差异，再更新原目录。请勿将新版直接覆盖到个人站点。
+**从 v0.5.0 升级**　备份旧目录，下载上方 ZIP 和校验文件，保留原文件名。按[升级说明](CHANGELOG.md#从-050-解压版升级)用新版工具预览差异，再更新原目录。已用 Codex 应用定时出刊的用户还需更新原来的两条任务指令，保留时间和通知设置。
 
-## 当前开发版
+## 本机书桌与单篇导出
 
-双击 macOS 的「打开见微.command」或运行 `python3 -B -m jianwei desktop`，在[本机书桌](docs/desktop.md)打开期刊、设置偏好、检查环境、配置日程、继续验收和查询正式版。手机离线文件用 `python3 -B -m jianwei mobile` 导出。桌面预览包的制作和兼容写作接口见同一份说明。以上功能尚未包含在 v0.5.0 发布包中。
+在浏览器里设置偏好、检查环境、配置日程、查看执行档案或继续验收。点「导出手机阅读文件」或运行 `python3 -B -m jianwei mobile`，即可将最新一期导出为单独的离线网页。正式 ZIP 包含书桌源码与启动脚本。桌面安装包仍处于预览阶段，详情见[桌面指南](docs/desktop.md)。
 
 ## 每天自动生成和通知
 
@@ -32,7 +31,7 @@ python3 -B -m jianwei build
 
 设置向导第 5 步可选择本机自动写作和桌面通知，或生成 Codex 应用的两条日程指令。默认每天 08:30 制作、09:30 通知。应在首次运行时确认登录与系统权限，详见 [自动化指南](docs/automation.md)。
 
-本机自动模式会打开进度页。稍后可双击 `查看进度.command` 或打开 `data/progress.html`，查看阶段、耗时、失败原因和当期入口。macOS 可选择兼容的脚本通知或带「见微」署名的本机通知。
+制作后可在书桌点「今日执行档案」查看选材、审稿和交付记录。也可双击 `查看进度.command` 或打开 `data/progress.html`，查看阶段、耗时、失败原因和当期入口。macOS 可选择兼容的脚本通知或带「见微」署名的本机通知。
 
 只改阅读偏好，双击 macOS 的「设置偏好.command」或运行 `python3 -B -m jianwei preferences`。可以选只阅读、短读、周末长读、起步难度、喜欢的写法和是否独立审稿。保存后不改现有日程。需要调整本机写作与通知时间时，再运行 `make setup`。
 
@@ -57,7 +56,7 @@ python3 -B -m jianwei build
 
 ## 只用命令行检查站点
 
-在项目根目录运行以下命令。构建只需要 Python 3.9 或以上版本及系统时区数据，无需安装 Python 第三方包。
+在项目根目录运行以下命令。构建只需要 Python 3.9 或以上版本和系统时区数据，已有这些环境时无需额外安装 Python 包。
 
 ```sh
 python3 -B -m jianwei build
@@ -99,7 +98,7 @@ open index.html
 
 ## 哪些东西只留在本机
 
-- `workspace/` 放研究记录、草稿、预览和测试证据。`learner-profile.md`、`data/editor-preferences.md`、`data/learning-history.json` 和 `data/feedback/` 是私有信息。每日选题前会读取本机的长期选题偏好。迁移时请单独备份这份配置，缺少它仍能从源码还原网站。
+- `workspace/` 放每日执行档案、研究记录、草稿、预览和测试证据。`learner-profile.md`、`data/editor-preferences.md`、`data/learning-history.json` 和 `data/feedback/` 是私有信息。每日选题前会读取本机的长期选题偏好。迁移时请单独备份这份配置，缺少它仍能从源码还原网站。
 - `articles/`、`data/reading/` 下的网页含本机反馈凭据。`data/.feedback-keys/` 保存对应凭据。两者及根首页、生成的目录和封面均由 [.gitignore](.gitignore) 排除。请勿对外分享整个项目目录或强制将这些文件加入 Git。
 - 迁移时先对私有资料单独做本地备份。只迁移源码可以生成新站，无法恢复原设备的反馈和浏览器答题记录。需要保留的答题记录请从原浏览器导出。
 - 选题反馈和读感可以通过本机 `127.0.0.1:49736` 同步。已有 `local.jianwei.feedback` 登录服务时无需重复启动，更新服务代码后需重启对应服务。新环境如需同步，可在项目根目录另开终端运行 `python3 -B shared/feedback_service.py`。服务离线时，读感可以导出到本机 `data/feedback/`。运行 `python3 -B shared/feedback.py` 可只读查看已同步的有效选题反馈。
