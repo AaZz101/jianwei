@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .editions import collection
 from .settings import wizard
-from .site import accept, new, preview, render, today, verify
+from .site import accept, brief, review, new, preview, render, today, verify
 
 
 def main():
@@ -18,15 +18,16 @@ def main():
     for command, info in [("tick","按日程检查并执行到期任务"), ("status","查看自动化状态"),
                           ("test-notify","发一条本机测试通知"), ("doctor","只检查本机自动写作环境")]:
         commands.add_parser(command,help=info)
+    commands.add_parser("brief", help="只读汇总选题线索和最近三期")
     commands.add_parser("setup", help="引导式本机设置")
     commands.add_parser("date", help="按本机设置显示出刊日期")
     for name, label in (("check", "只读核对源码、验收记录、网页和首页"),
                         ("today", "只读检查配置时区今日入口"),
                         ("build", "从已验收源码构建离线站点"),
                         ("new", "创建新稿目录和期刊信息空表"),
-                        ("preview", "隔离预览新稿"), ("accept", "检查并归档今天的新稿")):
+                        ("review", "核对选题和试读记录"), ("preview", "隔离预览新稿"), ("accept", "检查并归档今天的新稿")):
         cmd = commands.add_parser(name, help=label)
-        if name in ("new", "preview", "accept"):
+        if name in ("new", "preview", "review", "accept"):
             cmd.add_argument("date", nargs="?", help="YYYY-MM-DD，默认配置时区今天")
     args = parser.parse_args()
     from . import automatic
@@ -48,7 +49,11 @@ def main():
         return print(today())
     if hasattr(args, "date") and not args.date:
         args.date = today()
-    if args.command == "new":
+    if args.command == "brief":
+        print(json.dumps(brief(root), ensure_ascii=False, indent=2))
+    elif args.command == "review":
+        print("本期选题与试读记录核对通过", review(root, args.date))
+    elif args.command == "new":
         print(new(root, args.date))
     elif args.command == "preview":
         print(preview(root, args.date) / "index.html")

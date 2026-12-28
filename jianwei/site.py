@@ -1,5 +1,8 @@
 """Static output, private preview and read-only verification."""
 import json
+import re
+from html import unescape
+from zoneinfo import ZoneInfo
 import os
 import shutil
 import subprocess
@@ -54,7 +57,10 @@ def render(root, base, editions, *, check=False, preview=False):
     if not preview:
         validate_outputs(base, editions)
     component = (root / "shared/feedback.html").read_text(encoding="utf-8")
-    front = home.render((root / "shared/home.html").read_text(encoding="utf-8"), editions, load(root))
+    guide = root / "content/reading-guide.json"
+    require(guide.resolve() == guide, "回顾资料不能使用链接")
+    front = home.render((root / "shared/home.html").read_text(encoding="utf-8"), editions,
+                        load(root), read_json(guide) if guide.exists() else {})
     catalog = [e.item for e in editions]
     pages, markers = {}, {}
     for e in editions:
@@ -113,6 +119,63 @@ def work_dir(root, stamp):
     return work
 
 
+def brief(root):
+    """Read-only editorial context. No profile text, private notes or answers in output."""
+    cfg = load(root)
+    items = [edition.item for edition in verify(root)]
+    records = feedback.latest_records({x["id"] for x in items}, root) if cfg["history"] else {}
+    signals = []
+    for item in items:
+        record = records.get(item["id"])
+        if not record or not record["tags"]:
+            continue
+        actions = []
+        for tag in record["tags"]:
+            if tag == "不感兴趣":
+                from datetime import datetime
+                since = datetime.fromisoformat(record["updatedAt"]).astimezone(ZoneInfo(cfg["timezone"]))
+                remaining = 7 - sum(x["date"] > since.date().isoformat() for x in items)
+                if remaining > 0:
+                    actions.append(f"同一细分题材再降权 {remaining} 期，其他题材照常")
+            else:
+                actions.append({"已经知道了": "跳过该原理入门，不能推断整个学科已掌握",
+                                "想再深入": "寻找能改变原判断的新条件或反例",
+                                "有新收获": "尝试迁移发现方式，尚不能认定偏爱某种文风"}[tag])
+        if actions:
+            signals.append(dict(id=item["id"], principle=item["principle"], actions=actions))
+    return dict(preferences={k: cfg[k] for k in ("history","interests","exclude","level","minutes","style")},
+                signals=signals, recent=[{k:x[k] for k in ("id","title","question","principle","subjects")}
+                                         for x in items[-3:]])
+
+
+def review(root, stamp):
+    work = work_dir(root, stamp)
+    draft = read_edition(work/"draft", stamp, draft=True)
+    path = work/"quality.json"
+    require(path.resolve() == path and path.is_file(), "缺少本期私有评审 quality.json")
+    report = read_json(path)
+    require(isinstance(report, dict) and report.get("verdict") == "通过", "写作评审尚未通过")
+    require(report.get("sha256") == draft.digest and
+            read_json(work/"preview/preview.json") == dict(date=stamp, sha256=draft.digest),
+            "评审版本已变化，请重新预览和试读")
+    choices = report.get("candidates")
+    require(strings(choices) and len({x.strip() for x in choices}) >= 3 and
+            draft.item["question"] in choices, "至少比较三个不同问题，保留本期 issue.json 的 question")
+    fields = ("selection", "curiosity", "clarity", "depth", "variety", "accuracy", "revision")
+    notes = [report.get(k) for k in fields]
+    require(strings(notes) and len({x.strip() for x in notes}) == len(fields),
+            "请分别记录选题依据、趣味、可读性、深度、变化、准确性和修改取舍")
+    prior = [e.item["id"] for e in collection(root)[-3:]]
+    require(report.get("compared") == prior, "请按时间先后对照最近三期 " + ", ".join(prior))
+    body = draft.page.split("<main>",1)[1].split("</main>",1)[0]
+    body = re.sub(r"<!--.*?-->|<(script|style)\b[^>]*>.*?</\1>", "", body, flags=re.I|re.S)
+    text = "".join(unescape(re.sub("<[^>]*>", "", body)).split())
+    quote = report.get("quote")
+    require(isinstance(quote, str) and len("".join(quote.split())) >= 6 and
+            "".join(quote.split()) in text, "请引用本期主文中至少六个字的关键原句")
+    return draft.digest
+
+
 def new(root, stamp):
     """Create only the metadata skeleton. Each article gets its own design."""
     folder = work_dir(root, stamp) / "draft"
@@ -163,6 +226,7 @@ def accept(root, stamp, *, editorial=False):
     require(isinstance(proof, dict) and proof.get("verified") is True and
             proof.get("sha256") == draft.digest and strings(proof.get("checks")) and proof["checks"],
             "请先完成来源、专属交互及三题验收，并核对 checks.json 与本次预览")
+    require(review(root, stamp) == draft.digest, "评审与验收稿不一致")
     base = preview(root, stamp)
     require(read_json(base / "preview.json")["sha256"] == draft.digest, "预览与验收版本不同")
     subprocess.run(["node", "tests/browser.cjs", str(base), "--latest"], cwd=root, check=True)

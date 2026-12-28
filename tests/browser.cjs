@@ -34,6 +34,75 @@ async function layout(p, label) {
   }
 }
 
+async function reading(browser) {
+  const p = await open(browser,'index.html')
+  assert(await p.isHidden('#shelf'))
+  const view = name => p.click('[data-view="'+name+'"]')
+  const first = p.locator('article').first()
+  const button = name => first.locator('[data-mark="'+name+'"]')
+  const now = Date.now()
+  await p.clock.setFixedTime(new Date(now))
+  for (const mark of ['star','read','deep']) await button(mark).click()
+  await p.reload()
+  await view('mine')
+  assert(await p.isVisible('#shelf'))
+  for (const kind of ['read','star','deep']) {
+    await p.click('[data-kind="'+kind+'"]')
+    assert.equal(await p.locator('.issue:visible').count(),1)
+    assert.equal(await button(kind).getAttribute('aria-pressed'),'true')
+  }
+  await layout(p,'阅读足迹')
+  await button('deep').click()
+  assert(await p.isVisible('#empty'))
+  await view('map')
+  assert.equal(await p.locator('.disciplines button').count(),new Set(catalog.flatMap(i=>i.subjects)).size)
+  await layout(p,'知识地图')
+  const firstId = catalog[0].id
+  const neighbors = catalog.filter(i=>i.related.includes(firstId)||catalog[0].related.includes(i.id))
+  assert.equal(await p.locator('.branch').count(), neighbors.length)
+  if (neighbors.length) {
+    await p.locator('.branch button').first().click()
+    assert.equal(await p.inputValue('#journal select'),neighbors[0].id)
+  }
+  await p.locator('.disciplines button').first().click()
+  assert(await p.isVisible('#library'))
+  await view('week')
+  await p.locator('#journal summary').first().click()
+  assert(await p.isVisible('#journal details[open] p'))
+  await layout(p,'每周回顾')
+  await view('review')
+  assert((await p.innerText('#journal')).includes('下次回顾'))
+  const advance = async days => {
+    await p.clock.setFixedTime(new Date(now+days*86400000))
+    await view('review')
+  }
+  await advance(1)
+  await p.click('#journal button')
+  await layout(p,'回顾题')
+  await p.click('#journal .actions button:first-child')
+  await advance(2)
+  await p.click('#journal button')
+  await p.click('#journal .actions button:last-child')
+  await advance(4)
+  assert((await p.innerText('#journal')).includes('下次回顾'))
+  await advance(5)
+  assert(await p.isVisible('#journal button'))
+  await p.evaluate(() => {
+    localStorage.setItem('jianwei-reading-v1:'+location.pathname,
+      JSON.stringify({[document.querySelector('time').textContent]:{read:true,due:1e100,stage:0}}))
+  })
+  await p.reload()
+  await view('review')
+  assert((await p.innerText('#storage')).includes('无法保存'))
+  await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}}))
+  await p.reload()
+  await button('star').click()
+  assert((await p.innerText('#storage')).includes('无法保存'))
+  assert.equal(await button('star').getAttribute('aria-pressed'),'true')
+  await p.context().close()
+  console.log('阅读足迹、双向关联、知识地图、跨日回顾、周回顾和存储受限通过')
+}
+
 async function archive(browser) {
   const p = await open(browser, 'index.html')
   await layout(p, '首页')
@@ -54,7 +123,15 @@ async function archive(browser) {
   assert.deepEqual(await shown(), targets(catalog))
   const first = catalog[0]
   await p.selectOption('select', first.subjects[0])
+  for (const query of [first.principle, first.question, first.principle + ' ' + first.question]) {
+    await p.fill('#search', first.date + ' ' + query)
+    assert.deepEqual(await shown(), [url(first.path)])
+    const visible = (await p.locator('.issue:visible').innerText()).toLowerCase()
+    for (const word of query.toLowerCase().split(/\s+/)) assert(visible.includes(word))
+  }
+  await layout(p, '跨字段搜索')
   await p.fill('#search', first.date + ' ' + first.id)
+  assert.equal(await p.locator('.match:visible').count(), 0)
   assert.deepEqual(await shown(), [url(first.path)])
   await p.click('#random')
   await p.waitForURL(url(first.path))
@@ -133,6 +210,7 @@ async function checkIssue(browser, item) {
   const browser = await chromium.launch(channel === 'chromium' ? {} : {channel})
   try {
     await archive(browser)
+    await reading(browser)
     const items = process.argv.includes('--latest') ? catalog.slice(0, 1) : catalog
     for (const item of items) await checkIssue(browser, item)
     assert.deepEqual(errors, [])

@@ -7,7 +7,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from fixture import FIRST, SECOND as stamp, make_issue
+from fixture import FIRST, SECOND as stamp, make_issue, quality
 
 project = Path(__file__).resolve().parents[1]
 
@@ -26,6 +26,7 @@ def rehearse(root):
                        env=dict(os.environ, NODE_PATH=str(project / "node_modules")))
 
     run("-m", "jianwei", "build")
+    run("-m", "jianwei", "brief")
     run("-m", "jianwei", "new", stamp)
     work = root / "workspace" / stamp
     checks = make_issue(work / "draft", stamp)
@@ -33,6 +34,8 @@ def rehearse(root):
     digest = json.loads((work / "preview/preview.json").read_text())["sha256"]
     if digest != checks["sha256"] or list((work / "preview").rglob("ready.json")):
         raise RuntimeError("预览与已知源稿不一致，或提前生成了就绪标记")
+    quality(work, digest)
+    run("-m", "jianwei", "review", stamp)
     (work / "checks.json").write_text(json.dumps(checks), encoding="utf-8")
     # Freeze the editorial date inside the disposable copy, never in the real CLI.
     run("-c", """

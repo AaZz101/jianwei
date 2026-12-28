@@ -46,10 +46,10 @@ def embed(page, template, issue, token):
     return page.replace("<main>", block + "\n<main>")
 
 
-def latest_records(known):
+def latest_records(known, base=None):
     result = {}
-    folder = root / "data/feedback"
-    if folder.is_symlink():
+    folder = (base or root) / "data/feedback"
+    if folder.resolve() != folder:
         return result
     for path in sorted(folder.glob("jianwei-topic-*.json")):
         try:
@@ -70,6 +70,55 @@ def latest_records(known):
             continue
     return {i: dict(issue=i, tags=tags, updatedAt=stamp.isoformat())
             for i, (stamp, tags) in result.items()}
+
+
+def editorial_records(base, catalog):
+    """Only carry recognized topic records and quiz evidence into the writer."""
+    for issue, record in latest_records(set(catalog), base).items():
+        if record["tags"]:
+            yield f"jianwei-topic-{issue}.json", dict(record, schema="jianwei-topic-v1")
+    folder = base/"data/feedback"
+    if folder.resolve() != folder:
+        return
+    quizzes = {}
+    for path in sorted(folder.glob("*.json")):
+        try:
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > 1024*1024:
+                continue
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                continue
+            issue = data.get("期号")
+            if not isinstance(issue, str) or issue not in catalog or data.get("日期") != catalog[issue]:
+                continue
+            def answers(rows):
+                if not isinstance(rows, list) or len(rows) != 3:
+                    raise ValueError()
+                result = []
+                for row in rows:
+                    if not isinstance(row, dict) or type(row.get("正确")) is not bool:
+                        raise ValueError()
+                    item = {"正确": row["正确"]}
+                    if type(row.get("用过提示")) is bool:
+                        item["用过提示"] = row["用过提示"]
+                    if isinstance(row.get("误区"), str):
+                        item["误区"] = row["误区"][:300]
+                    result.append(item)
+                return result
+            record = {"期号":issue, "日期":catalog[issue], "首次作答":answers(data["首次作答"])}
+            if type(data.get("首次提示使用")) is bool:
+                record["首次提示使用"] = data["首次提示使用"]
+            if data.get("难度") in ("偏易","刚好","偏难"):
+                record["难度"] = data["难度"]
+            if isinstance(data.get("重试"), list):
+                record["重试"] = [answers(rows) for rows in data["重试"]]
+            if issue not in quizzes or len(record.get("重试", [])) > len(quizzes[issue].get("重试", [])):
+                quizzes[issue] = record
+        except (OSError, ValueError, KeyError, RecursionError):
+            continue
+
+    for issue, quiz in quizzes.items():
+        yield f"quiz-{issue}.json", quiz
 
 
 def latest():

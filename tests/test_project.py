@@ -14,7 +14,7 @@ from jianwei.editions import collection, read_json
 from shared import feedback, feedback_service
 
 PROJECT = Path(__file__).resolve().parents[1]
-from fixture import FIRST, SECOND, make_issue
+from fixture import FIRST, SECOND, make_issue, quality
 
 
 class ProjectTests(unittest.TestCase):
@@ -40,6 +40,7 @@ class ProjectTests(unittest.TestCase):
         make_issue(draft, SECOND)
         base = site.preview(self.root, SECOND)
         proof = read_json(base / "preview.json")
+        quality(self.work, proof["sha256"])
         proof.update(verified=True, checks=["仅供临时目录的流程测试"])
         site.write(self.work / "checks.json", site.dump(proof))
         return base
@@ -150,6 +151,37 @@ class ProjectTests(unittest.TestCase):
                 site.accept(self.root, SECOND, editorial=True)
         self.assertFalse((self.root/"articles"/SECOND).exists())
         self.assertEqual(len(site.verify(self.root)),1)
+
+    def test_brief_permissions_and_feedback(self):
+        cfg = site.load(self.root)
+        path = self.root/"data/settings.json"
+        site.write(path, site.dump(dict(cfg, history=False)))
+        with patch.object(feedback, "latest_records", side_effect=AssertionError):
+            self.assertEqual(site.brief(self.root)["signals"], [])
+        site.write(path, site.dump(dict(cfg, history=True)))
+        record = dict(schema="jianwei-topic-v1", issue="001", tags=["已经知道了","不感兴趣"],
+                      updatedAt="2020-01-01T00:00:00Z")
+        file = self.root/"data/feedback/jianwei-topic-001.json"
+        site.write(file, site.dump(record))
+        signal = site.brief(self.root)["signals"][0]
+        self.assertIn("跳过", signal["actions"][0])
+        self.assertIn("6 期", signal["actions"][1])
+        site.write(file, site.dump(dict(record, tags=[])))
+        self.assertFalse(site.brief(self.root)["signals"])
+
+    @patch("jianwei.site.today", return_value=SECOND)
+    def test_private_review_blocks_publication(self, clock):
+        self.stage_second()
+        path = self.work/"quality.json"
+        original = read_json(path)
+        with patch("jianwei.site.subprocess.run") as browser:
+            for bad in (dict(verdict="返工"), dict(sha256="old"), dict(compared=[]),
+                        dict(candidates=["同一题"]*3), dict(quote="稿件没有出现的句子"), dict(depth="")):
+                site.write(path, site.dump(dict(original, **bad)))
+                with self.assertRaises(ValueError):
+                    site.accept(self.root, SECOND)
+            browser.assert_not_called()
+        self.assertFalse((self.root/"content"/SECOND).exists())
 
     def test_local_feedback_edits_and_withdrawal(self):
         # Ephemeral port and test keys only. No real feedback files or launch agent.

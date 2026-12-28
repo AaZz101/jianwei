@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from jianwei import automatic as auto, scheduler, site
 from jianwei.settings import wizard
-from fixture import FIRST, SECOND, make_issue
+from fixture import FIRST, SECOND, make_issue, quality
 
 
 class AutomaticTests(unittest.TestCase):
@@ -62,6 +62,55 @@ class AutomaticTests(unittest.TestCase):
         self.assertEqual(notify.call_count,2)
         self.assertIn("未就绪",notify.call_args_list[0].args[0])
         self.assertEqual(notify.call_args_list[1].args[1],"导读")
+
+    @patch("jianwei.automatic.desktop")
+    @patch("jianwei.site.verify")
+    def test_ready_invalidated_before_notify(self, verify, notify):
+        verify.side_effect = [[type("E",(),{"item":{"date":SECOND}})()], self.ready,
+                              ValueError(), ValueError(), self.ready]
+        self.at("08:30")
+        self.at("09:30")
+        page = self.root/"data/progress.html"
+        self.assertNotIn('class="read"', page.read_text())
+        self.assertNotIn("验收通过", notify.call_args.args[1])
+        self.at("09:31")
+        self.assertEqual(notify.call_count,1)
+        self.at("09:32")
+        self.assertEqual(notify.call_count,2)
+        self.assertIn('class="read"', page.read_text())
+
+    def test_private_feedback_projection(self):
+        folder = self.root/"data/feedback"
+        site.write(folder/"unrelated.json", site.dump({"private":"not a record"}))
+        quiz = {"期号":"001","日期":FIRST,"首次作答":[{"正确":True,"extra":"private"}]*3,
+                "难度":"刚好","hidden":"private"}
+        site.write(folder/"answer.json",site.dump(quiz))
+        site.write(folder/"wrong.json",site.dump(dict(quiz,日期=SECOND)))
+        rec = dict(schema="jianwei-topic-v1",issue="001",tags=["想再深入"],
+                   updatedAt="2020-02-01T00:00:00Z",other="private")
+        site.write(folder/"jianwei-topic-001.json",site.dump(rec))
+        projected = dict(site.feedback.editorial_records(self.root, {"001":FIRST}))
+        self.assertEqual(set(projected),{"quiz-001.json","jianwei-topic-001.json"})
+        self.assertNotIn("private",site.dump(projected))
+        self.assertEqual(projected["quiz-001.json"]["难度"],"刚好")
+        self.assertEqual(projected["jianwei-topic-001.json"]["tags"],["想再深入"])
+
+    def test_setup_failure_preserves_previous_preferences(self):
+        site.write(self.config,site.dump(dict(self.cfg,mode="manual")))
+        settings = self.root/"data/settings.json"
+        def attempt():
+            answers = iter(["新名称"]+[""]*8+["3","","","y"])
+            with patch("jianwei.settings.node_ready",return_value=True), contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(ValueError):
+                    wizard(self.root,lambda _: next(answers))
+        with patch.object(auto,"browser_ready",side_effect=ValueError("browser unavailable")):
+            attempt()
+        self.assertFalse(settings.exists())
+        previous = site.dump(auto.load(self.root))
+        site.write(settings,previous)
+        with patch.object(auto,"browser_ready"), patch.object(auto,"configure",side_effect=ValueError("build")):
+            attempt()
+        self.assertEqual(settings.read_text(), previous)
 
     def test_existing_app_and_disabled(self):
         p = Path(os.environ["CODEX_HOME"])/"automations/test/automation.toml"
@@ -129,6 +178,8 @@ class AutomaticTests(unittest.TestCase):
                                 (self.root/"data/.feedback-keys/001").read_bytes())
             work = stage/"workspace"/SECOND
             proof = make_issue(work/"draft",SECOND)
+            quality(work,proof["sha256"])
+            self.assertIn("quality.json", (stage/"daily-prompt.md").read_text())
             site.write(work/"editorial.json",site.dump(dict(proof,scope="editorial")))
             return subprocess.CompletedProcess(args,0)
 
@@ -136,3 +187,4 @@ class AutomaticTests(unittest.TestCase):
             auto.writer(self.root,SECOND)
             accept.assert_called_once_with(self.root,SECOND,editorial=True)
         self.assertTrue((self.root/"workspace"/SECOND/"preview/index.html").exists())
+        site.review(self.root, SECOND)

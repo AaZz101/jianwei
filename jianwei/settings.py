@@ -1,5 +1,6 @@
 """Local, optional setup. Never mix private preferences into generated HTML."""
 import re
+import subprocess
 from .install import node_ready
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -52,7 +53,7 @@ def local_day(root):
 
 def wizard(root, ask=input):
     from .site import dump, write
-    from .automatic import choose, configure
+    from .automatic import choose, configure, prepare_mode
     path = location(root)
     cfg = load(root)
     print("见微 · 本机设置    回车保留当前值，输入 - 清空兴趣或排除项，Ctrl+C 取消")
@@ -112,8 +113,22 @@ def wizard(root, ask=input):
     if schedule["mode"] != "manual":
         require(node_ready(),
                 "未保存设置。请先安装 Node.js 22+ 和 npm，或重跑 setup 选择手动阅读")
-    write(path, dump(validate(cfg)))
-    configure(root,schedule)
+    validate(cfg)
+    prepare_mode(root, schedule, cfg["browser"])
+    previous = path.read_bytes() if path.exists() else None
+    front = root/"index.html"
+    old_page = front.read_bytes() if front.is_file() and front.resolve()==front else None
+    write(path, dump(cfg))
+    try:
+        configure(root,schedule)
+    except (OSError, ValueError, subprocess.SubprocessError, KeyboardInterrupt):
+        if previous is None:
+            path.unlink(missing_ok=True)
+        else:
+            write(path, previous)
+        if old_page is not None:
+            write(front, old_page)
+        raise
     print("已保存。"+("运行 python3 -m jianwei build 更新首页。" if schedule["mode"]=="manual" else "站点已构建。"))
 
     return True
