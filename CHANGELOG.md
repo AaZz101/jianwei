@@ -4,6 +4,8 @@
 
 [下载正式版 ZIP](https://github.com/AaZz101/jianwei/releases/download/v0.6.0/jianwei-0.6.0.zip) · [SHA-256 校验文件](https://github.com/AaZz101/jianwei/releases/download/v0.6.0/jianwei-0.6.0.zip.sha256)
 
+本次发布附带的 ZIP 包含见微标志和新版入门说明。首页、文章和本机书桌共用同一份标志，离线阅读也能显示。首次使用请下载上方的 ZIP，GitHub 自动生成的 Source code 对应较早的标签快照。
+
 今天为什么选了这篇？哪一段差点被删掉？如果到点还没收到，制作停在了哪一步？打开本机书桌里的「今日执行档案」，可以从选材一路看到交付。
 
 ### 阅读和写作
@@ -44,7 +46,7 @@ python3 -B -m jianwei check
 
 ## 0.5.0 · 2026-12-28
 
-[下载正式版 ZIP](https://github.com/AaZz101/jianwei/releases/download/v0.5.0/jianwei-0.5.0.zip) · [SHA-256 校验文件](https://github.com/AaZz101/jianwei/releases/download/v0.5.0/jianwei-0.5.0.zip.sha256)
+此版本的发布附件已下架。首次使用请下载页首的正式版。
 
 这一版从一篇可以安静读完的杂志开始。解压后打开 [《一座山的背面》](examples/essay/index.html)，看看一张折纸怎样同时有了山脊和山谷。想动手试试，可以打开 [《那两只鸭子还在接吻》](examples/duck/index.html) 的互动番外。
 
@@ -68,7 +70,7 @@ python3 -B -m jianwei check
 
 ### 从 0.4.0 解压版升级
 
-先完整备份旧目录，确认没有制作任务正在运行。下载本页顶部的 **jianwei-0.5.0.zip** 和 **jianwei-0.5.0.zip.sha256**，保留原文件名并放在一起。请使用见微附带的 ZIP，GitHub 自动生成的 Source code 压缩包不适用于升级工具。校验值用来检查文件是否与摘要相符，请从可信发布页获取两份文件。
+以下步骤仅供已保存 0.5.0 安装包的用户参考。先完整备份旧目录，确认没有制作任务正在运行。将 **jianwei-0.5.0.zip** 和 **jianwei-0.5.0.zip.sha256** 按原文件名放在一起。请使用见微附带的 ZIP，GitHub 自动生成的 Source code 压缩包不适用于升级工具。校验值用来检查文件是否与摘要相符，请从可信发布页获取两份文件。
 
 **先预览。** 解压新版，在 **jianwei-0.5.0** 目录运行下面的命令。示例假定两个版本的目录与 ZIP 在同一层。请按实际位置替换路径。用 Git 管理的安装目录请走版本控制流程。
 
