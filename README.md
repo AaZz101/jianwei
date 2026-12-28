@@ -2,28 +2,33 @@
 
 每天一篇能离线打开的中文杂志。有时读一个实验，有时看一张纸怎样变成山。看完还惦记着那支铅笔，就够了。
 
-试读[《一座山的背面》](examples/essay/index.html)和[《那两只鸭子还在接吻》](examples/duck/index.html)。下载后可直接打开示例目录里的网页。第一篇只要往下读，第二篇的番外可以转动舞台上的椅子。
-
 ## 第一次使用
 
-[正式版下载](https://github.com/AaZz101/jianwei/releases/latest) · [更新记录与升级说明](CHANGELOG.md)
+**[下载见微 v0.5.0 正式版（ZIP）](https://github.com/AaZz101/jianwei/releases/download/v0.5.0/jianwei-0.5.0.zip)** · [SHA-256 校验文件](https://github.com/AaZz101/jianwei/releases/download/v0.5.0/jianwei-0.5.0.zip.sha256) · [更新记录与升级说明](CHANGELOG.md)
 
-本页介绍 0.5.0 开发版。下载时请核对版本，0.4.0 尚未包含纯阅读、独立审稿和可视化设置。
+**只想试读**　完整解压 `jianwei-0.5.0.zip`，在浏览器中打开以下任一文件。无需安装 Python 或登录账号。
 
-解压后进入项目文件夹。macOS 上可以双击 `开始使用.command`，确认后自动构建并打开首页。也可以打开终端进入含有 Makefile 的目录。使用 Python 3.9+。离线阅读无需账号。自动写作需要联网、Node.js 22+、npm 和可用的 Codex 登录，可能消耗额度。
+- `examples/essay/index.html` · [《一座山的背面》](examples/essay/index.html)，一张折纸的两面。
+- `examples/duck/index.html` · [《那两只鸭子还在接吻》](examples/duck/index.html)，可以动手转动椅子的互动番外。
+
+**想建立自己的杂志**　将解压后的文件夹放在有写入权限、准备长期使用的位置。需要 Python 3.9 或更高版本。macOS 可双击 `开始使用.command`，按提示保存设置。其他方式可在含 `Makefile` 的目录下运行以下命令，然后用浏览器打开 `index.html`。
 
 ```sh
-python3 -m jianwei setup
-python3 -m jianwei build
+python3 -B -m jianwei setup
+python3 -B -m jianwei build
 ```
 
-首次安装会检查 Node.js 22+、已有 Codex 和浏览器，尽量复用已安装工具。下载较久时每 10 秒显示用时。
+第一次构建会用《那两只鸭子还在接吻》建一份示例刊。已有归档保持原样。只想手动阅读可以跳过向导，直接构建。
 
-第 5 步可选择本机自动写作和桌面通知，或生成 Codex 应用的两条日程指令。默认每天 08:30 制作、09:30 通知。应在首次运行时确认登录与系统权限，详见 [自动化指南](docs/automation.md)。
+**从 v0.4.0 升级**　先备份旧目录，下载上方 ZIP 和校验文件，保留原文件名。按[升级说明](CHANGELOG.md#从-040-解压版升级)用新版程序预览差异，再更新原目录。请勿将新版直接覆盖到个人站点。
+
+## 每天自动生成和通知
+
+自动写作需要联网、Node.js 22+、npm 和可用的 Codex 登录，可能消耗模型额度。首次启用时会检查环境，尽量复用已安装工具。下载较久时每 10 秒显示用时。
+
+设置向导第 5 步可选择本机自动写作和桌面通知，或生成 Codex 应用的两条日程指令。默认每天 08:30 制作、09:30 通知。应在首次运行时确认登录与系统权限，详见 [自动化指南](docs/automation.md)。
 
 本机自动模式会打开进度页。稍后可双击 `查看进度.command` 或打开 `data/progress.html`，查看阶段、耗时、失败原因和当期入口。macOS 可选择兼容的脚本通知或带「见微」署名的本机通知。
-
-第一次构建会用《那两只鸭子还在接吻》建一份示例刊。已有归档保持原样。只想阅读可以跳过向导，直接构建。
 
 只改阅读偏好，双击 macOS 的「设置偏好.command」或运行 `python3 -B -m jianwei preferences`。可以选只阅读、短读、周末长读、起步难度、喜欢的写法和是否独立审稿。保存后不改现有日程。需要调整本机写作与通知时间时，再运行 `make setup`。
 
